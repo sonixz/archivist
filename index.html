@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Archivist · one memory for your agents, kept in order</title>
-<meta name="description" content="Archivist is an open-source knowledge engine you host yourself. Your coding agents propose what they learn, an archivist files it, and every agent reads the same thing.">
+<title>AIrchivist · one memory for your agents, kept in order</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta property="og:title" content="AIrchivist">
+<meta property="og:description" content="One memory for your coding agents, and an archivist to keep it in order. Open source, self-hosted, local.">
+<meta property="og:image" content="https://sonixz.github.io/archivist/devlog/img/brand-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="AIrchivist (Archivist) is an open-source knowledge engine you host yourself. Your coding agents propose what they learn, an archivist files it, and every agent reads the same thing.">
 <style>
   :root {
     --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff;
@@ -31,7 +36,8 @@
   header.top { border-bottom: 1px solid var(--line); }
   header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; padding-top: 14px; padding-bottom: 14px; }
   .mark { font-weight: 700; letter-spacing: 0.01em; color: var(--ink); text-decoration: none; margin-right: auto; }
-  .mark span { color: var(--accent); }
+  .mark { font-size: 1.15rem; letter-spacing: -0.01em; }
+  .mark .ai { display: inline-block; color: var(--accent); background: var(--wash); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 0.3em; padding: 0 0.16em 0.04em; margin-right: 0.06em; }
   nav a { color: var(--soft); text-decoration: none; font-size: 0.95rem; margin-left: 0; margin-right: 16px; }
   nav a:last-child { margin-right: 0; }
   nav a:hover { color: var(--accent); }
@@ -95,7 +101,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="mark" href="#top">Archivist<span>.</span></a>
+    <a class="mark" href="#top" aria-label="AIrchivist"><span class="ai">AI</span>rchivist</a>
     <nav aria-label="Sections">
       <a href="#how">How it works</a>
       <a href="#screens">Screens</a>
@@ -111,7 +117,7 @@
 <div class="wrap hero">
   <p class="eyebrow">Open source · self-hosted · early</p>
   <h1>Your agents forget. Give them one memory, and someone to keep it in order.</h1>
-  <p class="lede">Archivist is a knowledge engine you run on your own machine. Your coding agents propose what they
+  <p class="lede">AIrchivist is a knowledge engine you run on your own machine. Your coding agents propose what they
   learn; an archivist files it, by one rule, in one place; every agent you connect then reads the same thing.</p>
   <div class="actions">
     <a class="btn solid" href="#start">Start it in five commands</a>
@@ -135,7 +141,7 @@
   <div class="wrap">
     <h2>Agents propose. The archivist files. Everyone reads.</h2>
     <p class="sub">Every tool keeps its own notes, and none of them knows what the other learned yesterday.
-    Archivist is the one place, with one door.</p>
+    AIrchivist is the one place, with one door.</p>
     <ol class="steps">
       <li>
         <h3>An agent proposes</h3>
@@ -288,7 +294,8 @@ Already in this Brain: « Sourdough Starter Schedule ». Nothing was added.</pre
 
 <footer>
   <div class="wrap">
-    <p>Archivist is the knowledge engine of a desktop app, Second Brain GD, given a repository of its own.</p>
+    <p>AIrchivist is the knowledge engine of a desktop app, Second Brain GD, given a repository of its own. The
+    repository, the package and the command are named <code>archivist</code>.</p>
     <p>MIT licence. No tracker, no script, no outside font on this page.</p>
   </div>
 </footer>

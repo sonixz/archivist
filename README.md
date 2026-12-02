@@ -1,4 +1,6 @@
-# Archivist
+# AIrchivist
+
+*The repository, the package and the command are named `archivist`; the documents say Archivist.*
 
 A knowledge store for coding agents, with an archivist. Agents connect over the Model Context
 Protocol (MCP), read what the store holds and **propose** items; they never write directly: the

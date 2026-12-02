@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<title>AIrchivist</title>
+<style>.b{fill:#eef3f0;stroke:#b9cdc5}.t{fill:#2f5d50}@media (prefers-color-scheme: dark){.b{fill:#1d2623;stroke:#3c5a50}.t{fill:#8fc7b3}}</style>
+<rect class="b" x="2" y="2" width="60" height="60" rx="13" stroke-width="2"/>
+<text class="t" x="24" y="47" text-anchor="middle" font-size="30" font-weight="700">AI</text>
+<text class="t" x="50" y="27" text-anchor="middle" font-size="21" font-weight="700">R</text>
+</svg>
