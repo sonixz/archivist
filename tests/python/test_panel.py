@@ -205,6 +205,8 @@ class WholePathTests(PanelCase):
             self.assertIn(token, squeezed(shown), "the token is on the screen, in the block to copy")
             self.assertIn(f'"Authorization": "Bearer {token}"', shown, "on one line at 100 columns: it can be selected whole")
             self.assertIn(f'"url":"http://127.0.0.1:{project.port}/mcp"', squeezed(shown))
+            self.assertIn("claudemcpadd--transporthttparchivist-work-notes", squeezed(shown), "the line for Claude Code")
+            self.assertIn("codexmcpaddarchivist-work-notes--url", squeezed(shown), "the lines for Codex")
             await self.keys(app, pilot, "Done, I copied it")
             block = json.loads(app.screen.user["configuration"])
             self.assertEqual(block["mcpServers"]["archivist-work-notes"]["headers"], {"Authorization": f"Bearer {token}"})

@@ -225,6 +225,7 @@ class Manager:
         user["token"] = made["token"]
         user["mcp_url"] = project.mcp_url
         user["configuration"] = configuration_block(project, made["token"])
+        user["commands"] = agent_commands(project, made["token"])
         return user
 
     def _user_id(self, c: EngineClient, user: str) -> dict[str, Any]:
@@ -900,6 +901,18 @@ def configuration_block(project: Project, token: str) -> str:
     """The JSON an MCP client's configuration takes (the README's block), with this Brain's address."""
     return json.dumps({"mcpServers": {f"archivist-{project.slug}": {
         "type": "http", "url": project.mcp_url, "headers": {"Authorization": f"Bearer {token}"}}}}, indent=2)
+
+
+def agent_commands(project: Project, token: str) -> dict[str, str]:
+    """The one line that adds this Brain to a coding agent, ready to paste in a shell: for Claude Code, and for
+    Codex (whose command reads the token from an environment variable). The token is in the line: a shell keeps
+    what is typed in its history."""
+    name = f"archivist-{project.slug}"
+    return {
+        "claude": f'claude mcp add --transport http {name} {project.mcp_url} --header "Authorization: Bearer {token}"',
+        "codex": (f"export ARCHIVIST_TOKEN={token}\n"
+                  f"codex mcp add {name} --url {project.mcp_url} --bearer-token-env-var ARCHIVIST_TOKEN"),
+    }
 
 
 def summary(rows: list[dict[str, Any]], model: dict[str, Any]) -> dict[str, Any]:

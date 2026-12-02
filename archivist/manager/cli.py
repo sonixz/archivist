@@ -304,7 +304,10 @@ def cmd_add_user(m: Manager, args: argparse.Namespace) -> int:
     how = "filed without waiting for approval" if u["trusted"] else "wait for your approval"
     return emit(args, u, f"User {u['name']} ({u['id']}) created: {LEVEL_WORDS[u['level']]}; its proposals {how}.\n\n"
                          f"Its token, shown once (this command keeps it nowhere):\n\n  {u['token']}\n\n"
-                         f"Configuration block for an MCP client (a file that holds it is a secret):\n\n{u['configuration']}")
+                         f"For Claude Code, in a shell:\n\n  {u['commands']['claude']}\n\n"
+                         f"For Codex, in a shell:\n\n  " + u['commands']['codex'].replace("\n", "\n  ") + "\n\n"
+                         f"For another MCP client, its configuration block (a file that holds it is a secret, and a "
+                         f"shell keeps the lines typed in it):\n\n{u['configuration']}")
 
 
 def cmd_set_user(m: Manager, args: argparse.Namespace) -> int:

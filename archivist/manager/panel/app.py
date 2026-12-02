@@ -752,7 +752,8 @@ class Keys(ModalScreen[None]):
 class TokenOnce(ModalScreen[None]):
     """A new user's token, shown once with the block to copy. Nothing here is written anywhere by the panel."""
 
-    BINDINGS = [Binding("c", "copy('block')", "Copy the block"), Binding("t", "copy('token')", "Copy the token only"),
+    BINDINGS = [Binding("l", "copy('claude')", "Copy: Claude"), Binding("x", "copy('codex')", "Codex"),
+                Binding("c", "copy('block')", "block"), Binding("t", "copy('token')", "token"),
                 Binding("enter", "done", "Done, I copied it"), Binding("escape", "leave", "Close")]
 
     def __init__(self, user: dict[str, Any], brain: str) -> None:
@@ -765,16 +766,21 @@ class TokenOnce(ModalScreen[None]):
             yield Static(f"User « {u['name']} » created in {self.brain}", classes="dialog-title")
             how = "are filed at once, without your approval (trusted)" if u.get("trusted") else "wait for your approval"
             yield Static(f"It {LEVEL_WORDS[u['level']]}; its proposals {how}.\n"
-                         "Its token is shown [b]once[/b], here. Put this block in the agent's MCP configuration:")
+                         "Its token is shown [b]once[/b], here. For Claude Code, run this in a shell (l copies it):")
+            yield Static(Text(u["commands"]["claude"]), id="token-claude")
+            yield Static("For Codex (x copies the two lines):")
+            yield Static(Text(u["commands"]["codex"]), id="token-codex")
+            yield Static("For another agent, put this block in its MCP configuration (c copies it):")
             yield Static(Text(u["configuration"]), id="token-block")
             yield Static("The key names differ from one agent to another; the address and the Authorization header do "
-                         "not. A file that holds this token is a secret. The panel keeps it nowhere: once this "
+                         "not. A file that holds this token is a secret, and a shell keeps the lines typed in it. The panel keeps it nowhere: once this "
                          "window is closed, a lost token is replaced by revoking the user and creating another.",
                          classes="keys")
         yield Footer()
 
     def action_copy(self, what: str) -> None:
-        self.app.copy_to_clipboard(self.user["configuration"] if what == "block" else self.user["token"])
+        self.app.copy_to_clipboard({"block": self.user["configuration"], "claude": self.user["commands"]["claude"],
+                                    "codex": self.user["commands"]["codex"]}.get(what, self.user["token"]))
         self.notify("Sent to the terminal's clipboard. If your terminal does not allow it, select the text with "
                     "the mouse (Shift + drag in most terminals).", timeout=6)
 

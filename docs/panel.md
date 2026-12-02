@@ -37,7 +37,7 @@ it. For a first run key by key, see the records [manager-first-run.md](manager-f
 4. `4` goes to **Access**, `n` creates a **user**: a name, Enter, a level, Enter, whether its
    proposals wait for your approval or are filed at once (« trusted »), Enter. A user is an MCP
    client: one agent, one token, one level (`read`, `propose_items`, `propose_changes`).
-5. The token is shown **once**, inside the configuration block to give the agent (`c` sends the
+5. The token is shown **once**, inside the configuration block to give the agent (`l` sends the line for Claude Code to the terminal's clipboard, `x` the lines for Codex; `c` sends the
    block to the terminal's clipboard, where the terminal allows it; `t` the token only). The
    panel keeps the token nowhere.
 

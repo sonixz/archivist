@@ -23,6 +23,23 @@ Both print the token once, inside this block, with the address already in it and
 }
 ```
 
+For Claude Code and for Codex the panel and the command also print one line to paste in a shell,
+with the address and the token already in it:
+
+```bash
+claude mcp add --transport http archivist-<project> http://127.0.0.1:8765/mcp \
+  --header "Authorization: Bearer <token>"
+
+export ARCHIVIST_TOKEN=<token>
+codex mcp add archivist-<project> --url http://127.0.0.1:8765/mcp \
+  --bearer-token-env-var ARCHIVIST_TOKEN
+```
+
+Both were run as written with Claude Code 2.1 and Codex CLI: the server is added, and Claude Code
+reaches the engine. A shell keeps what is typed in its history: the token is in the first line of
+each. Codex reads the token from the variable each time it starts, so the variable must be set in
+the shell that runs it.
+
 If the agent's configuration is a JSON file of MCP servers that speak Streamable HTTP with
 headers, this is the whole configuration. The key names (`mcpServers`, `type`, `headers`) and
 the file the block goes in differ from one agent to another: check the agent's own

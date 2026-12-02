@@ -70,7 +70,8 @@ From the empty panel to a connected agent:
    as dots, the provider checks it, and it is never shown again. Without a key nothing is lost:
    what comes in waits in the Inbox.
 3. `4` then `n` creates a **user**: one agent, one token, one level. The token is shown once,
-   inside the block to paste into your agent's MCP configuration.
+   with the line to paste in a shell for Claude Code (`claude mcp add …`) or Codex, and the block for
+   any other agent's MCP configuration.
 4. `a` **captures** something yourself: a note, a file, a folder or a web address. The next
    window says where the archivist filed it and why.
 

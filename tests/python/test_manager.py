@@ -321,6 +321,13 @@ class UsersAndProposalsTests(ManagerCase, unittest.TestCase):
         self.assertEqual(block["mcpServers"]["archivist-work"], {
             "type": "http", "url": f"http://127.0.0.1:{self.p.port}/mcp",
             "headers": {"Authorization": f"Bearer {user['token']}"}})
+        # the same as one line to paste in a shell, for the two agents that were tried
+        url = f"http://127.0.0.1:{self.p.port}/mcp"
+        self.assertEqual(user["commands"]["claude"],
+                         f'claude mcp add --transport http archivist-work {url} --header "Authorization: Bearer {user["token"]}"')
+        self.assertEqual(user["commands"]["codex"].splitlines(),
+                         [f"export ARCHIVIST_TOKEN={user['token']}",
+                          f"codex mcp add archivist-work --url {url} --bearer-token-env-var ARCHIVIST_TOKEN"])
         listed = m.users("work")
         self.assertEqual([(u["id"], u["name"]) for u in listed], [(user["id"], "Reading agent")])
         self.assertNotIn(user["token"], json.dumps(listed), "the token is shown once, never listed")
