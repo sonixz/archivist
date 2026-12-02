@@ -20,8 +20,8 @@ from archivist.events import utc_now
 
 # The stage a usage event is recorded with (`core._usage_event`) and the word a person reads for it.
 KINDS = {"classify": "filing", "summarise_source": "summary", "describe_image": "picture",
-         "read_scanned_page": "scanned page", "embed": "vectors"}
-KIND_ORDER = ("classify", "summarise_source", "describe_image", "read_scanned_page", "embed")
+         "read_scanned_page": "scanned page", "embed": "vectors", "ask": "conversation"}
+KIND_ORDER = ("classify", "ask", "summarise_source", "describe_image", "read_scanned_page", "embed")
 MAX_DAYS = 366
 CEILING_KEY = "costs_monthly_ceiling_usd"
 CEILING_MAX = 100_000.0

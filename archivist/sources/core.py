@@ -179,14 +179,21 @@ def embed_pending(conn: sqlite3.Connection, client: Any, model: str, batch: int 
 
 
 def semantic_search(conn: sqlite3.Connection, client: Any, model: str, query: str, limit: int = 8,
-                    min_score: float = MIN_MEANING_SCORE) -> list[dict[str, Any]]:
+                    min_score: float = MIN_MEANING_SCORE, usage_out: list | None = None) -> list[dict[str, Any]]:
+    """`usage_out`: as `meaning.search`, the vector call's usage is handed back to be recorded later, so that
+    nothing is written before a slow model call (the conversation does that)."""
     rows = conn.execute("SELECT c.id, c.source_id, c.text, c.embedding, s.title, s.uri, s.note_id FROM source_chunks c"
                         " JOIN sources s ON s.id = c.source_id WHERE c.embedding IS NOT NULL AND c.model = ?", (model,)).fetchall()
     if not rows:
         return []
-    from archivist.assistant.core import embed_recorded
+    from archivist.assistant.core import embed_counted, embed_recorded
 
-    q = embed_recorded(conn, client, model, [query])[0]
+    if usage_out is not None:
+        vectors, used = embed_counted(client, model, [query])
+        usage_out.append((model, used, getattr(client, "provider", "")))
+        q = vectors[0]
+    else:
+        q = embed_recorded(conn, client, model, [query])[0]
     scored = sorted(((_cos(q, _unpack(r["embedding"])), r) for r in rows), key=lambda x: x[0], reverse=True)
     scored = [(s, r) for s, r in scored if s >= min_score][:limit]
     return [{"id": r["id"], "source_id": r["source_id"], "title": r["title"], "uri": r["uri"], "note_id": r["note_id"],

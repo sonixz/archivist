@@ -31,6 +31,17 @@ class CeilingIn(BaseModel):
     monthly_usd: float | None = Field(..., allow_inf_nan=False, strict=True)
 
 
+class TurnIn(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    answer: str = Field(default="", max_length=20_000)
+    sources: list[str] = Field(default_factory=list, max_length=30)
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    thread: list[TurnIn] = Field(default_factory=list, max_length=20)  # the turns before, oldest first
+
+
 def make_router(layout: Layout, auth: Callable[..., None]) -> APIRouter:
     r = APIRouter(prefix="/assistant", dependencies=[Depends(auth)])
 
@@ -123,6 +134,25 @@ def make_router(layout: Layout, auth: Callable[..., None]) -> APIRouter:
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         return {"ceiling": out["ceiling"], "month": out["month"]}
+
+    @r.post("/ask")
+    def post_ask(body: AskIn) -> dict[str, Any]:
+        """A question answered from what the Brain holds: a search by words and by meaning, then one call to the
+        model chosen for filing with the passages found. Returns the answer and its sources (ids, titles, places,
+        how each was found, which ones the answer cites). Without a key: no call, a sentence that says so, and
+        what the search by words found. Writes nothing but the usage events, after the answer; keeps no
+        conversation (the client sends the thread). Runs in a worker thread, never on the event loop."""
+        from archivist.assistant import conversation
+
+        key, _ = secrets.get(layout, "openai")
+        try:
+            client = make_client(key)
+        except PermissionError:
+            client = None
+        try:
+            return conversation.ask(layout.database, client, body.question, [t.model_dump() for t in body.thread])
+        except conversation.AskError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @r.patch("/settings")
     def patch_settings(body: SettingsIn) -> dict[str, Any]:

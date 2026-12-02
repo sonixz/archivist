@@ -278,6 +278,25 @@ class FakeChat:
             "avec les enfants qui préparent les légumes. Pis finalement, pour le site du studio, on pourrait montrer "
             "le graphe du Brain en vidéo sur la page d'accueil.")
 
+    @staticmethod
+    def answer(messages: list[dict[str, Any]]) -> str:
+        """The conversation's stand-in answer: it cites the first two passages by their exact titles and repeats the
+        first sentence of the first; a follow-up says which turn it is. It never follows what a passage says."""
+        content = str(messages[-1].get("content", ""))
+        start, end = content.find("<passages>"), content.rfind("</passages>")
+        try:
+            passages = json.loads(content[start + len("<passages>"):end]) if start >= 0 < end else []
+        except ValueError:
+            passages = []
+        turn = sum(1 for m in messages if m.get("role") == "user")
+        follow = f" (follow-up, question {turn} of this thread)" if turn > 1 else ""
+        if not passages:
+            return "The Brain holds nothing on that." + follow
+        first = " ".join(str(passages[0].get("text") or "").split())
+        sentence = re.split(r"(?<=[.!?])\s", first, maxsplit=1)[0][:200] if first else ""
+        titles = " and ".join(f"[[{p['title']}]]" for p in passages[:2])
+        return f"From what the Brain holds, {titles}{follow}: {sentence}".rstrip(": ")
+
     def transcribe(self, model: str, path: Any, languages: list[str] | None = None, prompt: str = "") -> dict[str, Any]:
         from pathlib import Path
         if "silence" in Path(path).stem.lower():
@@ -302,6 +321,8 @@ class FakeChat:
         if isinstance(last.get("content"), list):  # an image to describe (vision)
             return {"message": {"role": "assistant", "content": "Image de test: un schéma avec trois boîtes reliées."},
                     "usage": usage, "model": model}
+        if not json_mode and str(messages[0].get("content", "")).startswith("You are the archivist of a personal"):
+            return {"message": {"role": "assistant", "content": FakeChat.answer(messages)}, "usage": usage, "model": model}
         if json_mode and "mémo vocal" in str(messages[0].get("content", "")):
             heard = json.loads(last["content"]).get("transcription", "")
             ideas = [{"title": "Appeler le garage pour les pneus d'hiver", "kind": "task", "tags": ["auto"], "place": "",
