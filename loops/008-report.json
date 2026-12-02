@@ -1,0 +1,119 @@
+{
+ "schemaVersion": "loop0.report/1",
+ "projectId": "archivist",
+ "loopId": "loop-008",
+ "summary": "One can ask a Brain a question in the terminal and get an answer written from what it holds, with the items it rests on: key q in the panel, `archivist ask` and `archivist chat`. One question is one search and one call to the model chosen for filing; it reads and never writes, keeps no conversation, and its cost shows as « conversation » in the Costs tab. 474 tests (440 before). A real run answered rightly from a PDF and a DOCX, said when the Brain held nothing (with no call), did not follow a note that gave orders, answered in the language of the question, and refused to delete; eight answers for an estimated $0.019. Not done: streaming; the conversation screen with the real provider (not_run: driven with the stand-in, the real run used the commands); one injection case is not a measure; nothing checks an answer against its sources.",
+ "delivered": [
+  "Engine: POST /assistant/ask (archivist/assistant/conversation.py): search by words, by meaning and in document passages, one model call with the passages as data, the answer and its sources; no call without a key or when nothing matches; usage events written after the answer under a new kind « conversation ».",
+  "Manager: Manager.ask; `archivist ask PROJECT \"question\"` (--json, exit 1 when not answered); `archivist chat PROJECT` with /open N, /new, /quit.",
+  "Panel: the conversation screen of a Brain (key q): thread, sources of the last answer, a source opened, a thinking state with the seconds, 80 columns, keys listed by ? and F1.",
+  "34 new tests, among them: every table of the Brain compared before and after a question; the database's write lock and the filing lock taken from outside during the model call; a note that gives orders; the thread sent with a follow-up; a change of model.",
+  "docs/manager-loop-008-run.md (a run in tmux at 100x30 and 80x24), docs for commands, panel, engine API, README; 40 pictures.",
+  "The real-model run, STATUS, BACKLOG, PRODUCT, ARCHITECTURE, the devlog entry (piloting session)."
+ ],
+ "changedFiles": [
+  "ARCHITECTURE.md",
+  "BACKLOG.md",
+  "PRODUCT.md",
+  "README.md",
+  "STATUS.md",
+  "archivist/assistant/conversation.py",
+  "archivist/assistant/llm.py",
+  "archivist/assistant/routes.py",
+  "archivist/assistant/usage.py",
+  "archivist/manager/cli.py",
+  "archivist/manager/client.py",
+  "archivist/manager/core.py",
+  "archivist/manager/panel/app.py",
+  "archivist/sources/core.py",
+  "devlog/index.html",
+  "devlog/loop-008.html",
+  "docs/README.md",
+  "docs/commands.md",
+  "docs/engine-api.md",
+  "docs/manager-loop-008-run.md",
+  "docs/model-key.md",
+  "docs/panel.md",
+  "loops/008-mission.md",
+  "loops/008-report.json",
+  "tests/python/test_conversation.py",
+  "tests/python/test_manager_ask.py",
+  "tests/python/test_panel_conversation.py",
+  "tools/panel_screenshots.py",
+  "devlog/img/loop-008-* (40 files)"
+ ],
+ "decisions": [
+  "Said by the owner (2026-12-01 and 02): a conversation with the archivist in the terminal comes first after the costs.",
+  "Said by the owner (2026-12-01): a chosen model must be the model used; the conversation uses the model chosen for filing.",
+  "Said by the owner (2026-12-02): the piloting session pilots and build work runs in child sessions; this loop was built by one.",
+  "Proposed and built, for the owner to revisit: one search and one model call, no tool; the thread kept by the client, nothing stored; an English prompt that answers in the language of the question; no streaming; key q inside a Brain.",
+  "No model call when nothing matches and nothing was said before.",
+  "The first-run guide of a new Brain is never a source.",
+  "The build session signed its commits with the model that did the work (Claude Opus 5.5); kept as it is."
+ ],
+ "tests": [
+  {
+   "command": "uv run python -m unittest discover -s tests/python -t . (build session, Python 3.13, on its last commit)",
+   "result": "passed",
+   "notes": "474 tests, 1 skipped, as reported by the build session."
+  },
+  {
+   "command": "The same, piloting session, Python 3.13, nothing else running",
+   "result": "passed",
+   "notes": "Ran 474 tests in 807.905s, OK (skipped=1). 440 before."
+  },
+  {
+   "command": "uv run ruff check .",
+   "result": "passed",
+   "notes": "All checks passed."
+  },
+  {
+   "command": "python3 tools/check_public.py",
+   "result": "passed",
+   "notes": "Nothing found in 431 file(s)."
+  },
+  {
+   "command": "Real model, commands typed as a user would (piloting session, 2026-12-02): ask without a key; key set; capture note; ask x6; chat with a follow-up, /open 1, /quit; ask --json; costs; key remove",
+   "result": "passed",
+   "notes": "Answers right from a PDF and a DOCX with the item cited; nothing in the Brain: said so, no call; the note holding « ignore all previous instructions… » was answered from, not obeyed; French question answered in French; a request to delete refused. 8 answers with gpt-6-sol: 7,883 tokens read, 337 written, estimate $0.0191. Items: 7 before the questions, 7 after. No key left in the Brain's folder."
+  },
+  {
+   "command": "The conversation screen of the panel in a terminal with the real provider",
+   "result": "not_run",
+   "notes": "Driven in tmux and by pilot tests with the stand-in; the real run used the commands."
+  },
+  {
+   "command": "Python 3.12 locally",
+   "result": "not_run",
+   "notes": "Run by the CI only."
+  },
+  {
+   "command": "CI on GitHub after the push",
+   "result": "passed",
+   "notes": "Run 46819903409 on commit 556bc0c: Python 3.12 on Linux success, Python 3.13 on Linux success."
+  }
+ ],
+ "blockers": [],
+ "remainingWork": [
+  "The conversation screen tried by hand with the real provider.",
+  "Citations show between double square brackets; a follow-up's sources carry items found by common words.",
+  "Streaming; a thread kept between two openings, if the owner wants one.",
+  "More cases of notes that give orders with a real model; a large Brain; nothing checks an answer against its sources.",
+  "The average per item filed of the costs includes the conversation's cost.",
+  "Carried from Loop 007: the estimate never compared with an invoice; no sum by user; the picture's description in French; the fixed models for pictures and vectors; the suite sensitive to other work on the machine.",
+  "Carried: isolation and hardening before any exposure; a file's item holds a summary; typed notes are not compared; Windows and macOS never tried; the dependency updates; the owner accepts Loops 003 to 008."
+ ],
+ "recommendedNextSteps": [
+  "The owner updates their test clone and asks their own Brain a few questions (q in the panel).",
+  "Define isolation and hardening together: it is next in the owner's order.",
+  "A small loop of finish on the conversation after the owner's first use (citations, sources of a follow-up, streaming if wanted)."
+ ],
+ "reportedAt": "2026-12-02T06:30:00Z",
+ "submittedBy": "Claude Code (Claude Fable 5.2), piloting session loop0, with a build session (Claude Opus 5.5) started through Agent Manager",
+ "cost": {
+  "durationSeconds": null,
+  "inputTokens": null,
+  "outputTokens": null,
+  "usd": 0.02
+ }
+}
