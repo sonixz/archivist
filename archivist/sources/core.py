@@ -47,26 +47,38 @@ def delete_source(conn: sqlite3.Connection, source_id: str, with_note: bool = Tr
             pass
 
 
-def _summarise(client: Any, model: str, title: str, text: str) -> dict[str, Any]:
-    system = ("Tu prépares une fiche de référence pour un second cerveau. Réponds en JSON avec: title (titre clair et court, "
-              "sans mention de langue ni de format), summary (3 à 5 phrases dans la langue du document), key_points (3 à 6 points courts "
-              "dans la langue du document), "
-              "tags (0 à 3 mots-clés en minuscules, tirets entre les mots). N'invente rien. Langue: écris title, summary et "
-              "key_points dans la MÊME langue que le texte du document (document en anglais: tout en anglais; en "
-              "français: tout en français), même si ces consignes sont en français.")
-    excerpt = text[:12000]
-    res = client.complete(model, [{"role": "system", "content": system},
-                                  {"role": "user", "content": json.dumps({"title": title, "text": excerpt}, ensure_ascii=False)}],
-                          json_mode=True, temperature=0.2)
+SUMMARY_SYSTEM = (
+    "Tu prépares une fiche de référence pour un second cerveau. Réponds en JSON avec: title (titre clair et court, "
+    "sans mention de langue ni de format), summary (3 à 5 phrases dans la langue du document), key_points (3 à 6 points courts "
+    "dans la langue du document), "
+    "tags (0 à 3 mots-clés en minuscules, tirets entre les mots). N'invente rien. Langue: écris title, summary et "
+    "key_points dans la MÊME langue que le texte du document (document en anglais: tout en anglais; en "
+    "français: tout en français), même si ces consignes sont en français.")
+
+
+def _summarise(conn: sqlite3.Connection, client: Any, title: str, text: str, model: str | None = None) -> dict[str, Any]:
+    """The summary of a document, written by the model the owner chose for filing (`assistant_classify_model`),
+    with that setting's fallback when the provider refuses the model. `model` names another one (no caller does).
+    The usage event is recorded here, where the call is made."""
+    from archivist.assistant.core import _usage_event, complete_with_fallback  # late import: assistant depends on brain
+
+    messages = [{"role": "system", "content": SUMMARY_SYSTEM},
+                {"role": "user", "content": json.dumps({"title": title, "text": text[:12000]}, ensure_ascii=False)}]
+    if model:
+        res = client.complete(model, messages, json_mode=True, temperature=0.2)
+    else:
+        res = complete_with_fallback(conn, client, "assistant_classify_model", messages, json_mode=True, temperature=0.2)
+    used = res.get("model") or model or ""
+    _usage_event(conn, "summarise_source", used, res.get("usage", {}), client.provider)
     try:
         out = json.loads(res["message"]["content"] or "{}")
     except ValueError:
         out = {}
-    return {"out": out, "usage": res.get("usage", {}), "model": res.get("model", model)}
+    return {"out": out, "usage": res.get("usage", {}), "model": used}
 
 
 def ingest(conn: sqlite3.Connection, client: Any | None, kind: str, uri: str, title: str, text: str, mime: str,
-           size: int | None, space_id: str | None = None, summary_model: str = "gpt-4o",
+           size: int | None, space_id: str | None = None, summary_model: str | None = None,
            original: tuple[str, int] | None = None, pages: int | None = None,
            text_engine: str | None = None) -> dict[str, Any]:
     text = (text or "").strip()
@@ -88,11 +100,7 @@ def ingest(conn: sqlite3.Connection, client: Any | None, kind: str, uri: str, ti
     if client is not None and not mime.startswith("image/"):  # an image's description is already its summary
         try:
             progress.report("summary")
-            s = _summarise(client, summary_model, title, text)
-            summary = s["out"]
-            from archivist.assistant.core import _usage_event  # late import: assistant depends on brain only
-
-            _usage_event(conn, "summarise_source", s["model"], s["usage"], client.provider)
+            summary = _summarise(conn, client, title, text, summary_model)["out"]
         except Exception as exc:  # the source stays usable without a summary
             cost_note = f" (summary failed: {exc})"
     note_title = str(summary.get("title") or title or uri)[:200]
@@ -157,7 +165,9 @@ def embed_pending(conn: sqlite3.Connection, client: Any, model: str, batch: int 
     if not rows:
         return {"embedded": 0}
     try:
-        vectors = client.embed(model, [r["text"] for r in rows])
+        from archivist.assistant.core import embed_recorded  # late import: assistant depends on brain only
+
+        vectors = embed_recorded(conn, client, model, [r["text"] for r in rows])
     except Exception as exc:
         database.set_setting(conn, "embeddings_status", {"available": False, "model": model, "error": str(exc)[:300],
                                                          "checked_at": utc_now()})
@@ -174,7 +184,9 @@ def semantic_search(conn: sqlite3.Connection, client: Any, model: str, query: st
                         " JOIN sources s ON s.id = c.source_id WHERE c.embedding IS NOT NULL AND c.model = ?", (model,)).fetchall()
     if not rows:
         return []
-    q = client.embed(model, [query])[0]
+    from archivist.assistant.core import embed_recorded
+
+    q = embed_recorded(conn, client, model, [query])[0]
     scored = sorted(((_cos(q, _unpack(r["embedding"])), r) for r in rows), key=lambda x: x[0], reverse=True)
     scored = [(s, r) for s, r in scored if s >= min_score][:limit]
     return [{"id": r["id"], "source_id": r["source_id"], "title": r["title"], "uri": r["uri"], "note_id": r["note_id"],
@@ -328,8 +340,7 @@ def reread_with_ai(conn: sqlite3.Connection, client: Any, source_id: str) -> dic
                  (len(pieces), hashlib.sha256(text.encode("utf-8")).hexdigest(), utc_now(), source_id))
     if src.get("note_id"):
         try:
-            s = _summarise(client, database.get_setting(conn, "assistant_chat_model", "gpt-4o"), str(src["title"]), text)
-            out = s["out"]
+            out = _summarise(conn, client, str(src["title"]), text)["out"]
             lines = [str(out["summary"])] if out.get("summary") else []
             if out.get("key_points"):
                 lines.append("\n".join(f"- {k}" for k in out["key_points"][:6]))

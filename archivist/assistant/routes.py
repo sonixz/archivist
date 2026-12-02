@@ -26,6 +26,11 @@ class SettingsIn(BaseModel):
     language: Literal["en", "fr"] | None = None  # the FR / EN switch at the top of the app
 
 
+class CeilingIn(BaseModel):
+    # dollars for one calendar month; null removes the ceiling. Bounds are checked by `usage.set_ceiling`.
+    monthly_usd: float | None = Field(..., allow_inf_nan=False, strict=True)
+
+
 def make_router(layout: Layout, auth: Callable[..., None]) -> APIRouter:
     r = APIRouter(prefix="/assistant", dependencies=[Depends(auth)])
 
@@ -89,6 +94,35 @@ def make_router(layout: Layout, auth: Callable[..., None]) -> APIRouter:
             out["by_kind"][row["stage"]] = out["by_kind"].get(row["stage"], 0) + 1
         out["estimated_cost_usd"] = round(out["estimated_cost_usd"], 6)
         return out
+
+    @r.get("/costs")
+    def costs(days: int = Query(30, ge=1, le=366), until: str = Query("", max_length=10)) -> dict[str, Any]:
+        """What the model calls of a range of days add up to: `days` days ending on `until` (YYYY-MM-DD in UTC,
+        today when empty). Every day of the range (a day with no call is zeros), by kind of use, by model, the
+        items filed in the range, the calls with no price, the calendar month under way and the monthly ceiling,
+        and the price table with the day it was read. Read only; one query reads the events of the whole range.
+        Every amount is an estimate, not an invoice."""
+        from archivist.assistant import usage as usage_sums
+
+        try:
+            with database.session(layout.database) as conn:
+                return usage_sums.costs(conn, days, until)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @r.put("/costs/ceiling")
+    def put_ceiling(body: CeilingIn) -> dict[str, Any]:
+        """The monthly ceiling of this Brain: an amount above 0 in dollars, or null for none. It is kept in the
+        settings table and only ever compared with the month's estimate to warn: no call is refused because of it."""
+        from archivist.assistant import usage as usage_sums
+
+        try:
+            with database.session(layout.database) as conn:
+                usage_sums.set_ceiling(conn, body.monthly_usd)
+                out = usage_sums.costs(conn, 1)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {"ceiling": out["ceiling"], "month": out["month"]}
 
     @r.patch("/settings")
     def patch_settings(body: SettingsIn) -> dict[str, Any]:

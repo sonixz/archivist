@@ -394,7 +394,11 @@ class UsersAndProposalsTests(ManagerCase, unittest.TestCase):
         usage = c.usage()
         self.assertEqual(usage["day"], time.strftime("%Y-%m-%d", time.gmtime()))
         self.assertGreaterEqual(usage["calls"], 1, "the filing of test 2 was one model call")
-        self.assertEqual(usage["prompt_tokens"], 100 * usage["calls"])
+        # the day's sum counts every call, the vectors too (Loop 007): the stand-in's 100 tokens are the filing's
+        filing = next(k for k in c.call("GET", "/assistant/costs?days=1")["by_kind"] if k["kind"] == "filing")
+        self.assertGreaterEqual(filing["calls"], 1)
+        self.assertEqual(filing["prompt_tokens"], 100 * filing["calls"])
+        self.assertGreaterEqual(usage["prompt_tokens"], filing["prompt_tokens"])
         self.assertEqual((usage["estimated_cost_usd"], usage["unpriced"]), (0.0, 0), "the stand-in costs nothing")
         self.assertEqual(c.usage("1999-01-01")["calls"], 0)
         with self.assertRaises(EngineError) as bad:

@@ -19,11 +19,28 @@ API = "https://api.openai.com/v1"
 # only. OpenAI's pricing page, read 2026-11-06. A dated name (gpt-4o-mini-2024-07-18) is priced as its model.
 PRICES = {"gpt-4o": (2.50, 10.00), "gpt-4o-mini": (0.15, 0.60),
           "gpt-6-sol": (2.00, 10.00), "gpt-6-astra": (10.00, 50.00), "gpt-6-luna": (0.10, 0.50)}
+# The models that turn a text into a vector: USD per 1M tokens read (they write none). The figure is the one the
+# folder import's preview has used since it was written; kept apart from PRICES, which lists the models that file.
+EMBED_PRICES = {"text-embedding-3-small": 0.02}
+PRICES_READ = "2026-11-06"  # the day the tables above were read; a caller gets it with the costs (price_table)
+PRICES_SOURCE = "archivist/assistant/llm.py"
 _DATED = re.compile(r"-\d{4}-\d{2}-\d{2}$")
 
 
 def price_of(model: str) -> tuple[float, float] | None:
-    return PRICES.get(model) or PRICES.get(_DATED.sub("", model or ""))
+    for name in (model, _DATED.sub("", model or "")):
+        if name in PRICES:
+            return PRICES[name]
+        if name in EMBED_PRICES:
+            return (EMBED_PRICES[name], 0.0)
+    return None
+
+
+def price_table() -> dict[str, Any]:
+    """The prices the estimates are made with, and the day they were read: what a caller shows next to a cost."""
+    models = {name: {"input": pin, "output": pout} for name, (pin, pout) in PRICES.items()}
+    models.update({name: {"input": pin, "output": 0.0} for name, pin in EMBED_PRICES.items()})
+    return {"read": PRICES_READ, "source": PRICES_SOURCE, "currency": "USD", "per_tokens": 1_000_000, "models": models}
 
 
 class LLMError(RuntimeError):
@@ -155,8 +172,14 @@ class OpenAIChat:
         return {"message": msg, "usage": usage, "model": model}
 
     def embed(self, model: str, texts: list[str]) -> list[list[float]]:
+        return self.embed_with_usage(model, texts)[0]
+
+    def embed_with_usage(self, model: str, texts: list[str]) -> tuple[list[list[float]], dict[str, Any]]:
+        """The vectors, and the tokens the provider says it read (a vector call writes none)."""
         data = json.loads(_post("/embeddings", self.key, {"model": model, "input": texts}))
-        return [d["embedding"] for d in sorted(data["data"], key=lambda d: d["index"])]
+        u = data.get("usage") or {}
+        usage = {"prompt_tokens": int(u.get("prompt_tokens") or u.get("total_tokens") or 0), "completion_tokens": 0}
+        return [d["embedding"] for d in sorted(data["data"], key=lambda d: d["index"])], usage
 
     def models(self) -> list[str]:
         """The models this key may use (GET /v1/models, free): a project's allowlist shows here."""
@@ -519,6 +542,11 @@ class FakeChat:
                 v[int(hashlib.md5(w.strip(".,;:!?").encode()).hexdigest(), 16) % 64] += 1.0
             out.append(v)
         return out
+
+    def embed_with_usage(self, model: str, texts: list[str]) -> tuple[list[list[float]], dict[str, Any]]:
+        """As the provider answers: the vectors and the tokens read (here about one for four characters)."""
+        vectors = self.embed(model, texts)
+        return vectors, {"prompt_tokens": sum(max(1, len(t) // 4) for t in texts), "completion_tokens": 0}
 
 
 def is_fake() -> bool:

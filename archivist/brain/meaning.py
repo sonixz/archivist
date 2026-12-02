@@ -82,24 +82,41 @@ def embed_notes(conn: sqlite3.Connection, client: Any, model: str, batch: int = 
     rows = [dict(r) for r in pending_notes(conn, model, batch)]
     if not rows:
         return {"embedded": 0}
-    vectors, error = call_embed(client, model, rows)
-    return store_notes(conn, model, rows, vectors, error)
+    vectors, error, usage = call_embed_counted(client, model, rows)
+    return store_notes(conn, model, rows, vectors, error, usage=usage, provider=getattr(client, "provider", ""))
 
 
 def call_embed(client: Any, model: str, rows: list[dict[str, Any]]) -> tuple[list[list[float]] | None, str | None]:
     """The network part, kept apart so callers can run it without holding the database."""
+    vectors, error, _usage = call_embed_counted(client, model, rows)
+    return vectors, error
+
+
+def call_embed_counted(client: Any, model: str, rows: list[dict[str, Any]]
+                       ) -> tuple[list[list[float]] | None, str | None, dict[str, Any] | None]:
+    """The same call, with the tokens the provider says it read: `store_notes` records them as a usage event."""
+    from archivist.assistant.core import embed_counted  # late import: the assistant imports the brain
+
     try:
-        return client.embed(model, [_text(r["title"], r["body"]) for r in rows]), None
+        vectors, usage = embed_counted(client, model, [_text(r["title"], r["body"]) for r in rows])
+        return vectors, None, usage
     except Exception as exc:
-        return None, str(exc)
+        return None, str(exc), None
 
 
 def store_notes(conn: sqlite3.Connection, model: str, rows: list[dict[str, Any]],
-                vectors: list[list[float]] | None, error: str | None) -> dict[str, Any]:
+                vectors: list[list[float]] | None, error: str | None, usage: dict[str, Any] | None = None,
+                provider: str = "") -> dict[str, Any]:
+    """Stores the vectors of one call. With `usage` (what `call_embed_counted` returned), the call's usage event
+    is recorded here, once: the call itself is made without the database."""
     if error is not None or vectors is None:
         database.set_setting(conn, "embeddings_status", {"available": False, "model": model,
                                                          "error": str(error)[:300], "checked_at": utc_now()})
         return {"embedded": 0, "error": str(error)}
+    if usage is not None:
+        from archivist.assistant.core import _usage_event
+
+        _usage_event(conn, "embed", model, usage, provider)
     now = utc_now()
     current = {r["id"]: _hash(r["title"], r["body"]) for r in conn.execute(
         f"SELECT id, title, body FROM notes WHERE id IN ({','.join('?' * len(rows))})", [r["id"] for r in rows])}
@@ -195,7 +212,9 @@ def search(conn: sqlite3.Connection, client: Any, model: str, query: str, limit:
     vecs = _vectors(conn, model)
     if not vecs:
         return []
-    q = unpack(pack(client.embed(model, [query])[0]))
+    from archivist.assistant.core import embed_recorded  # late import: the assistant imports the brain
+
+    q = unpack(pack(embed_recorded(conn, client, model, [query])[0]))
     scored = sorted(((dot(q, v), nid) for nid, v in vecs), reverse=True)
     keep = [(s, nid) for s, nid in scored if s >= min_score][:limit]
     if not keep:
@@ -320,9 +339,10 @@ class Worker(threading.Thread):
             pending_chunks = conn.execute("SELECT COUNT(*) FROM source_chunks WHERE embedding IS NULL").fetchone()[0]
         out: dict[str, Any] = {"notes": {"embedded": 0}}
         if rows:
-            vectors, error = call_embed(client, model, rows)
+            vectors, error, usage = call_embed_counted(client, model, rows)
             with database.session(self.db_path) as conn:
-                out["notes"] = store_notes(conn, model, rows, vectors, error)
+                out["notes"] = store_notes(conn, model, rows, vectors, error, usage=usage,
+                                           provider=getattr(client, "provider", ""))
         if pending_chunks and not out["notes"].get("error"):
             with database.session(self.db_path) as conn:  # rare (sources are embedded when added)
                 out["chunks"] = sources.embed_pending(conn, client, model)

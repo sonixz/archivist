@@ -97,6 +97,21 @@ def _usage_event(conn: sqlite3.Connection, what: str, model: str, usage: dict[st
     return cost or 0.0
 
 
+def embed_counted(client: Any, model: str, texts: list[str]) -> tuple[list[list[float]], dict[str, Any]]:
+    """One vector call: the vectors and the tokens it read. A client that reports no usage counts as none."""
+    counted = getattr(client, "embed_with_usage", None)
+    if counted is not None:
+        return counted(model, texts)
+    return client.embed(model, texts), {}
+
+
+def embed_recorded(conn: sqlite3.Connection, client: Any, model: str, texts: list[str]) -> list[list[float]]:
+    """One vector call and its usage event, recorded here where the call is made: once."""
+    vectors, usage = embed_counted(client, model, texts)
+    _usage_event(conn, "embed", model, usage, getattr(client, "provider", ""))
+    return vectors
+
+
 def _snapshot(conn: sqlite3.Connection, note_id: str) -> dict[str, Any]:
     n = brain.get_note(conn, note_id)
     return {k: n[k] for k in ("title", "body", "space_id", "kind", "status", "due_date")}
