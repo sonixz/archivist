@@ -14,6 +14,9 @@ Rules of this file:
   is kept by nothing here: no attribute, no notification, no screen ever holds it afterwards;
 - a cost is always shown with the word « estimate »: the Costs tab (key 8) and the list of Brains show the engine's
   own sums of its usage events, priced with a table in the code. The monthly ceiling warns; it blocks nothing;
+- the conversation (the key « q » in a Brain) asks the archivist a question and shows its answer and the items it
+  rests on; it reads only, and its thread lives as long as the Brain's screen. Enter on a source opens it in the
+  Library. Typing a question never fires the Brain screen's keys: it is a screen of its own;
 - every screen's first key is « ? »: it lists all the keys of the screen, for a terminal too narrow to show them;
 - an engine's owner token never comes here: the manager returns none. A user's token is shown once, in a dialog,
   and kept nowhere by the panel;
@@ -31,7 +34,7 @@ from typing import Any, Callable
 
 from rich.console import Console
 from rich.text import Text
-from textual import actions, work
+from textual import actions, events, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
@@ -42,7 +45,7 @@ from textual.widgets.option_list import Option
 from archivist import VERSION
 from archivist.manager.client import EngineError
 from archivist.manager.core import (CAPTURE_KINDS, COST_PERIODS, KEY_KEPT_NOTE, KEY_MAX, KEY_REFUSED, LEVEL_WORDS,
-                                    LEVELS, NOTE_MAX, TITLE_MAX, Manager, bar_values, ceiling_words, count, day_bars,
+                                    LEVELS, NOT_KEPT_NOTE, NOTE_MAX, QUESTION_MAX, THREAD_KEPT, TITLE_MAX, Manager, bar_values, ceiling_words, count, day_bars,
                                     human_bytes, local_path, money, month_words, share, summary)
 from archivist.manager.registry import LOOPBACK, ManagerError
 
@@ -122,6 +125,13 @@ ModalScreen { align: center middle; background: $background 60%; }
 #costs-done { height: auto; margin: 1 0 0 0; padding: 0 1; background: $success-muted; display: none; }
 #costs-done.shown { display: block; }
 #costs-done.bad { background: $error-muted; }
+#talk-head { height: auto; margin: 1 1 0 1; color: $text-muted; }
+#talk-head.none { color: $text; background: $warning-muted; padding: 0 1; }
+#talk-scroll { height: 1fr; margin: 0 1; padding: 0 1; border: round $foreground 35%; }
+#talk-text { height: auto; }
+#talk-sources { height: auto; max-height: 7; }
+#talk-thinking { height: 1; margin: 0 1; color: $text-warning; }
+#talk-input { margin: 0 1; }
 """
 
 
@@ -1357,7 +1367,7 @@ class BrainScreen(PanelScreen):
                 Binding("5", "tab('journal')", show=False), Binding("6", "tab('library')", show=False),
                 Binding("7", "tab('data')", show=False), Binding("8", "tab('costs')", show=False),
                 Binding("w", "period", "Today, 7 or 30 days"), Binding("g", "ceiling", "Monthly ceiling"),
-                Binding("a", "capture", "Capture"),
+                Binding("a", "capture", "Capture"), Binding("q", "talk", "Ask"),
                 Binding("n", "new_user", "New user"), Binding("t", "trusted", "Trusted"),
                 Binding("l", "level", "Level"), Binding("v", "revoke", "Revoke"),
                 Binding("k", "key", "Model key"), Binding("c", "test_key", "Test key"),
@@ -1386,6 +1396,7 @@ class BrainScreen(PanelScreen):
         self.checked: dict[str, dict[str, Any]] = {}  # backups checked from this screen: id → {ok, problems, at}
         self.cost_days = 30                    # the range the Costs tab shows: today, 7 days or 30 days
         self.costs: dict[str, Any] = {}        # what the Costs tab last read
+        self.talk: dict[str, Any] = {"exchanges": [], "thread": []}  # the conversation: kept while this screen lives
 
     def compose(self) -> ComposeResult:
         yield from self.top()
@@ -1904,6 +1915,8 @@ class BrainScreen(PanelScreen):
                     "remove_key": bool(self.key.get("key_saved"))}[action]
         if action == "capture":
             return tab in ("overview", "library") and running
+        if action == "talk":
+            return running
         if action in ("search", "inbox"):
             return tab == "library" and running
         if action == "open":
@@ -2109,6 +2122,15 @@ class BrainScreen(PanelScreen):
                                  "The panel warns when the month's estimate passes 80% and 100% of it. "
                                  "A warning only: nothing is blocked.", placeholder="for example: 5"), typed)
 
+    # ---- The conversation with the archivist
+    def action_talk(self) -> None:
+        def opened(item: str | None) -> None:
+            if item:  # Enter on a source: the item, in the Library; q comes back to the thread
+                self.action_tab("library")
+                self.lib_go(level="item", item=item, place=None, query=None, page=1, group="")
+
+        self.app.push_screen(ConversationScreen(self.slug, self.NAME, self.talk), opened)
+
     # ---- Capture: what the owner gives this Brain
     def action_capture(self) -> None:
         def captured(item: str | None) -> None:
@@ -2208,6 +2230,285 @@ class BrainScreen(PanelScreen):
 
 
 # ---------------------------------------------------------------------- proposals
+# ---------------------------------------------------------------------- the conversation with the archivist
+MATCH_WORDS = {"meaning": "by meaning", "words": "by words", "document": "in its document", "thread": "from before"}
+
+
+class QuestionInput(Input):
+    """The line a question is typed in. On an empty line « ? » lists the keys instead of being typed: a question
+    ends with one, it never starts with one."""
+
+    BINDINGS = [Binding("enter", "submit", "Send")]
+
+    def check_consume_key(self, key: str, character: str | None) -> bool:
+        if character == "?" and not self.value:
+            return False
+        return super().check_consume_key(key, character)
+
+    async def _on_key(self, event: events.Key) -> None:
+        if event.character == "?" and not self.value:
+            event.stop()
+            event.prevent_default()
+            self.screen.action_keys()  # type: ignore[attr-defined]
+            return
+        await super()._on_key(event)
+
+
+def exchange_text(ex: dict[str, Any], seconds: float = 0.0) -> Text:
+    """One question and what came back: the answer (or why there is none), its sources numbered (* when the
+    answer cites one), and one line on the model and the estimate. The answer is shown as text: square brackets in
+    it are characters, never instructions for the screen."""
+    text = Text()
+    text.append("you › ", style="bold")
+    text.append(ex["question"] + "\n")
+    a = ex.get("answer")
+    if ex.get("pending"):
+        text.append("archivist › ", style="bold")
+        text.append(f"thinking… {int(seconds)} s\n", style="italic")
+        return text
+    if ex.get("error"):
+        text.append("archivist › ", style="bold")
+        text.append(f"no answer: {ex['error']}\n", style="bold")
+        return text
+    text.append("archivist › ", style="bold")
+    if a["answered"]:
+        text.append(a["answer"] + "\n")
+    if a["notice"]:
+        text.append(a["notice"] + "\n", style="italic")
+    for src in a["sources"]:
+        text.append(f"{src['n']:>3}{'*' if src['cited'] else ' '} ", style="bold")
+        text.append(f"{src['title'][:44]} · {src['place'][:26] or '-'} · {MATCH_WORDS.get(src['match'], src['match'])}\n")
+    if a["answered"] and not a["sources"]:
+        text.append("    no item of the Brain matched the question\n", style="dim")
+    if a["answered"] and a["model"]:
+        text.append(f"    {a['model']} · {plural(a['calls'], 'model call')} · estimate {money(a['estimated_cost_usd'])}"
+                    " · nothing written\n", style="dim")
+    return text
+
+
+class ConversationScreen(PanelScreen):
+    """A Brain's archivist answers questions from what the Brain holds. The thread belongs to the Brain's screen
+    (`talk`), so that it is still there after a source was opened in the Library; nothing of it is kept elsewhere.
+    The question runs in a worker thread; until it comes back the screen counts the seconds."""
+
+    BINDINGS = [ALL_KEYS, Binding("f1", "keys", "Keys", show=False), Binding("escape", "back", "Back"),
+                Binding("enter", "send", "Send", show=False),
+                Binding("ctrl+o", "open", "Open the source"), Binding("ctrl+n", "new", "New thread"),
+                Binding("pageup", "scroll(-1)", "Scroll up", show=False),
+                Binding("pagedown", "scroll(1)", "Scroll down", show=False)]
+    TYPING_KEYS = [("enter", "Send the question; on a source, open it in the Library"),
+                   ("tab", "Between the question and the sources"),
+                   ("↑ ↓", "Choose a source (on the sources)"),
+                   ("pgup pgdn", "Scroll the thread"),
+                   ("? or f1", "These keys (? on an empty line; in a question it is typed)")]
+
+    def __init__(self, slug: str, name: str, talk: dict[str, Any]) -> None:
+        super().__init__()
+        self.slug, self.NAME = slug, f"{name} · ask the archivist"
+        self.brain_name = name
+        self.talk = talk
+        self.state: dict[str, Any] = {}
+        self._ticker = None
+        self._closed = False  # set when the screen is gone: an answer that arrives then is only kept in `talk`
+
+    def compose(self) -> ComposeResult:
+        yield from self.top()
+        yield Static("", id="talk-head")
+        scroll = VerticalScroll(id="talk-scroll")
+        scroll.can_focus = False  # Tab goes between the question and the sources; PgUp and PgDn scroll the thread
+        with scroll:
+            yield Static("", id="talk-text")
+        t = DataTable(id="talk-sources", cursor_type="row", zebra_stripes=True)
+        t.add_column("#", width=3)
+        t.add_column("Source of the last answer", width=30)
+        t.add_column("Place", width=22)
+        t.add_column("Found", width=12)
+        yield t
+        yield Static("", id="talk-thinking")
+        yield QuestionInput(placeholder="Ask a question, then Enter  (? on an empty line: the keys)", id="talk-input",
+                            max_length=QUESTION_MAX)
+        yield Footer()
+
+    def on_mount(self) -> None:
+        super().on_mount()
+        if self.pending:  # a question asked before Escape: its answer comes here
+            self._ticker = self.set_interval(0.5, self.tick)
+        self.draw()
+        self.query_one("#talk-input", Input).focus()
+
+    @property
+    def pending(self) -> bool:
+        return any(ex.get("pending") for ex in self.talk["exchanges"])
+
+    # ---- reading: the state of the Brain and its model, on the timer
+    def fetch(self) -> dict[str, Any]:
+        m = self.manager
+        st = m.state(m.project(self.slug))
+        out: dict[str, Any] = {"state": st}
+        if st["state"] == "running":
+            try:
+                out["key"] = m.key_status(self.slug)
+            except EngineError as exc:
+                if exc.kind != "timeout":
+                    raise
+        return out
+
+    def show(self, data: dict[str, Any]) -> None:
+        self.state = data
+        st = data["state"]
+        self.query_one("#top-right", Static).update(f"{STATE_MARKS.get(st['state'], st['state'])} · {LOOPBACK}")
+        head = self.query_one("#talk-head", Static)
+        key = data.get("key")
+        head.remove_class("none")
+        if st["state"] != "running" and not self.pending:
+            head.add_class("none")
+            head.update(f"{self.brain_name} is {st['state']}: Escape, then s starts it. The thread stays here.")
+        elif key and not key["can_file"]:
+            head.add_class("none")
+            head.update("No model key: the archivist cannot write an answer; the search by words still shows what "
+                        "it finds. Escape, 2, then k gives the Brain a key.")
+        elif key:
+            model = "the stand-in model" if key["stand_in"] else key["model"]
+            head.update(f"Answers come from what {self.brain_name} holds, written by {model}. {NOT_KEPT_NOTE}")
+        self.sync_keys()
+
+    # ---- drawing
+    def on_unmount(self) -> None:
+        self._closed = True
+
+    def draw(self) -> None:
+        if self._closed:
+            return
+        pending = next((ex for ex in self.talk["exchanges"] if ex.get("pending")), None)
+        seconds = time.monotonic() - pending["asked_at"] if pending else 0.0
+        text = Text()
+        if not self.talk["exchanges"]:
+            text.append("Ask what the Brain holds: « what did I note about … », « which items speak of … ». The "
+                        "archivist answers from the Brain's items and names the ones it rests on; a follow-up "
+                        "question keeps the thread.", style="dim")
+        for n, ex in enumerate(self.talk["exchanges"]):
+            if n:
+                text.append("\n")
+            text.append_text(exchange_text(ex, seconds))
+        self.query_one("#talk-text", Static).update(text)
+        self.query_one("#talk-scroll", VerticalScroll).scroll_end(animate=False)
+        last = next((ex["answer"] for ex in reversed(self.talk["exchanges"]) if ex.get("answer")), None)
+        fill(self.query_one("#talk-sources", DataTable),
+             [(s["id"], [str(s["n"]) + ("*" if s["cited"] else ""), s["title"], s["place"] or "-",
+                         MATCH_WORDS.get(s["match"], s["match"])]) for s in (last or {}).get("sources", [])])
+        thinking = self.query_one("#talk-thinking", Static)
+        thinking.update(f"The archivist is thinking… {int(seconds)} s  (a search, then one model call)"
+                        if self.pending else "")
+        self.sync_keys()
+
+    def tick(self) -> None:
+        """Every half second while a question waits; once more when it came back (perhaps to a screen that was
+        closed meanwhile: the answer is in `talk` all the same)."""
+        self.draw()
+        if not self.pending and self._ticker is not None:
+            self._ticker.stop()
+            self._ticker = None
+
+    # ---- keys
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        if not self.is_mounted:
+            return True
+        if action == "open":
+            return bool(self.query_one("#talk-sources", DataTable).row_count)
+        if action == "new":
+            return bool(self.talk["exchanges"]) and not self.pending
+        return True
+
+    def action_send(self) -> None:
+        if isinstance(self.focused, DataTable):
+            self.action_open()
+            return
+        field = self.query_one("#talk-input", Input)
+        question = " ".join(field.value.split())
+        if not question:
+            return
+        if self.pending:
+            self.notify("The archivist is still answering the last question.", timeout=4)
+            return
+        st = (self.state.get("state") or {}).get("state")
+        if st and st != "running":
+            self.notify(f"{self.brain_name} is {st}: Escape, then s starts it.", severity="warning", timeout=6)
+            return
+        field.value = ""
+        ex: dict[str, Any] = {"question": question, "pending": True, "asked_at": time.monotonic()}
+        self.talk["exchanges"].append(ex)
+        if self._ticker is None:
+            self._ticker = self.set_interval(0.5, self.tick)
+        self.draw()
+        # a plain thread, not a worker of this screen: Escape while it runs must not lose the answer, which goes
+        # into the thread kept by the Brain's screen, whichever conversation screen shows it then
+        threading.Thread(target=self.ask, args=(self.app, self.manager, ex, list(self.talk["thread"])), daemon=True,
+                         name="archivist-ask").start()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        event.stop()
+        self.action_send()
+
+    def ask(self, app: App, manager: Manager, ex: dict[str, Any], thread: list[dict[str, Any]]) -> None:
+        """Off the screen's thread, with the app and the manager given: a thread of its own has no active app."""
+        a, said = None, None
+        try:
+            a = manager.ask(self.slug, ex["question"], thread)
+        except (ManagerError, EngineError) as exc:
+            said = "the Brain is busy and did not answer in time: ask again in a moment" \
+                if isinstance(exc, EngineError) and exc.kind == "timeout" else str(exc)
+        except Exception as exc:  # said on the screen, whatever it is: a question never ends the panel
+            said = f"unexpected: {exc!r}"
+        try:
+            app.call_from_thread(self.answered, ex, a, said)
+        except Exception:  # the panel is closing
+            pass
+
+    def answered(self, ex: dict[str, Any], a: dict[str, Any] | None, error: str | None) -> None:
+        """On the screen's thread. `ex` may belong to a thread that was started again (/new) meanwhile: it is then
+        no longer shown, and nothing of it is kept."""
+        ex.pop("pending", None)
+        if a is None:
+            ex["error"] = error
+        else:
+            ex["answer"] = a
+            if a["answered"] and ex in self.talk["exchanges"]:
+                self.talk["thread"][:] = (self.talk["thread"] + [a["turn"]])[-THREAD_KEPT:]
+        self.draw()
+        if not self._closed and self.is_current:
+            self.query_one("#talk-input", Input).focus()
+
+    def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
+        event.stop()
+        self.action_open()
+
+    def action_open(self) -> None:
+        key = selected_key(self.query_one("#talk-sources", DataTable))
+        if key:
+            self.dismiss(key)
+
+    def action_scroll(self, way: int) -> None:
+        scroll = self.query_one("#talk-scroll", VerticalScroll)
+        (scroll.scroll_page_down if way > 0 else scroll.scroll_page_up)(animate=False)
+
+    def action_keys(self) -> None:
+        keys = list(self.TYPING_KEYS)
+        for active in self.active_bindings.values():
+            b = active.binding
+            if b.show and b.action not in ("keys", "submit", "send"):
+                keys.append((b.key_display or self.app.get_key_display(b), b.description))
+        self.app.push_screen(Keys(self.NAME, keys))
+
+    def action_new(self) -> None:
+        self.talk["exchanges"].clear()
+        self.talk["thread"].clear()
+        self.draw()
+        self.notify("A new thread: the next question starts afresh.", timeout=3)
+
+    def action_back(self) -> None:
+        self.dismiss(None)
+
+
 class ProposalsScreen(PanelScreen):
     BINDINGS = [ALL_KEYS, Binding("escape", "back", "Back"), Binding("a", "approve", "Approve"), Binding("r", "reject", "Reject")]
 
