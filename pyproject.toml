@@ -17,7 +17,7 @@ dependencies = [
     "uvicorn==0.34.2",
     "psutil==7.0.0",
     # Documents: PDF text and page images (PDFium, prebuilt wheels, no system install).
-    "pypdfium2==4.30.0",
+    "pypdfium2==5.15.2",
     # The control panel in the terminal (archivist.manager.panel), installed by default with the engine. Pure Python.
     # Imported only when the panel opens: never by the engine, the API or the plain commands (a test checks).
     "textual==8.2.8",
