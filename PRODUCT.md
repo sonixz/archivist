@@ -34,6 +34,10 @@ and nobody knows afterwards who wrote what, or whether it is still true.
 - **Capture by the owner**: a note, a file, a folder or a web address given in the panel or by a
   command becomes an item that the archivist files at once, with no approval; the journal names
   the owner. A document's item is a summary; its whole text is searchable and the original kept.
+- **A conversation with the archivist**: ask a Brain a question in the panel (`q`) or by
+  `archivist ask` and `archivist chat`; the answer is written from what the Brain holds, names
+  the items it rests on, and says when the Brain holds nothing on the question. It reads and
+  never writes; the thread is not kept.
 - **What it costs**: every call to the model is counted, and the panel's Costs tab (or
   `archivist costs`) shows an estimate for a day, a week or a month, by kind of use and by model,
   with the average for one item filed. A monthly ceiling warns at 80 and 100 percent; it blocks

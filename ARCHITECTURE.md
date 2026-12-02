@@ -95,7 +95,7 @@ imports stay where the source put them, and a test walks every one of them.
 ```mermaid
 flowchart TB
   panel["Panel (Textual): Brains, Environment, tabs of one Brain"]
-  cli["Plain commands: status, projects, users, proposals, key, items, backups, capture, costs"]
+  cli["Plain commands: status, projects, users, proposals, key, items, backups, capture, costs, ask, chat"]
   subgraph core["archivist.manager, no screen"]
     registry["Registry: projects.json, lock"]
     process["Processes: start, stop, state"]
@@ -203,6 +203,13 @@ model is filed when one arrives, at the start or when a key is saved, twenty-fiv
   checksums are recorded in every Brain and in a test), and the names baked into data stay:
   `second_brain.sqlite3`, the backup and pack format ids, the MCP server name `second-brain`.
   Environment variables are `ARCHIVIST_*`, with the source's `SBGD_*` still read.
+- **A question is one search and one model call.** `archivist/assistant/conversation.py` reads
+  (items by words and by meaning, passages of documents, the items of the previous answer),
+  closes its connection, calls the model chosen for filing with the rules alone in the system
+  message and the passages as data after the question, then writes the usage events. It has no
+  tool and writes nothing else; the thread is sent by the client each time, so the engine keeps
+  no conversation. In the panel the question runs in a thread of its own, so leaving the screen
+  does not lose the answer.
 - **Costs are an estimate made by the engine.** Each model call that gets an answer writes one
   usage event (kind, model, tokens read and written) in the database; the price comes from a
   table in `archivist/assistant/llm.py`, read on a date the engine returns with the figures.
@@ -228,6 +235,8 @@ Kept as found, and listed so that nobody is surprised:
   same user can read in `/proc`.
 - A trusted client's proposal is filed inside its request: the model call runs on the server's
   event loop, with a write transaction open, and the engine answers nobody meanwhile.
+- The conversation trusts the model to answer only from the passages and to treat them as data;
+  nothing checks an answer against its sources. It cannot act, which bounds what a bad answer does.
 - The price table is a constant in the code with the date it was read; an old table gives a wrong
   estimate silently. Usage events do not name the client that caused them.
 - The fetch of a web address refuses a local or private host, but checks the first host only: a

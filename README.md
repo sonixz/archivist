@@ -25,7 +25,7 @@ Yes, locally, on Linux. [STATUS.md](STATUS.md) is the full account; in short:
   same actions as plain commands, several Brains on one machine, capture of a note, a file, a
   folder or a web address, backups with verify and restore, and an estimate of what a Brain's
   model calls cost (never an invoice), with a monthly ceiling that warns.
-- **How it was checked:** 440 tests run offline, without a model key, on Python 3.12 and
+- **How it was checked:** 474 tests run offline, without a model key, on Python 3.12 and
   3.13. Two coding agents, Claude Code and Codex, were connected for real
   ([the trial](docs/agents-trial.md)); the filing was tried with a real model on 26 cases
   ([results](quality/results.md)).

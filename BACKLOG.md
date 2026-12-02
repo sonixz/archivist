@@ -5,13 +5,9 @@ What is left, in order. A line marked *(owner)* comes from the owner; the rest i
 ## Next
 
 Capture from the panel was Loop 005, the preparation for going public Loop 006 and the view of
-the costs Loop 007 (done; the repository is public since 2026-12-01). The order the owner gave on
-2026-12-01: the conversation with the archivist in the terminal, then isolation and hardening
+the costs Loop 007 and the conversation with the archivist Loop 008 (done; the repository is public since 2026-12-01). The order the owner gave on
+2026-12-01: isolation and hardening
 (to be defined together), then Second Brain GD running on this engine.
-
-0. **A conversation with the archivist in the terminal** *(owner, 2026-12-01)*: ask a Brain a
-   question and get an answer from what it holds, with its sources, as the desktop app did; in
-   the panel and by a command. Its calls show in the Costs tab.
 
 1. **Isolation and hardening** *(owner, 2026-11-30)*: before
    any exposure. The model call leaves the event loop and the write transaction; TLS or a
@@ -64,6 +60,18 @@ the costs Loop 007 (done; the repository is public since 2026-12-01). The order 
 - Refresh without `/health` writing to the database; several busy Brains slow a refresh.
 - `archivist serve` on a folder the manager also serves is only warned about.
 - The screenshots as PNG need a local browser; only the SVG export is reproducible.
+
+## The conversation, after Loop 008
+
+- Show a citation as a number or a plain title, not between double square brackets.
+- A follow-up's sources: keep those the answer rests on first, and fewer found by common words.
+- Streaming the answer; a thread kept between two openings, if the owner wants one (it would be
+  the first thing the conversation writes).
+- More than one case of a note that gives orders with a real model; a large Brain; a question
+  whose answer needs more than eight items.
+- The conversation screen with the real provider (the real run used the commands).
+- The average per item filed should leave the conversation's cost out.
+- A way from an answer to an action (capture this answer as a note), through the archivist's door.
 
 ## Costs, after Loop 007
 

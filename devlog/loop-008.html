@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 008 · A conversation with the archivist · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--soft); font-size: 0.9rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 008 · 2026-12-02</p>
+<h1>A conversation with the archivist</h1>
+<p class="meta">Ask a Brain a question in the terminal; the answer comes from what it holds, with its sources.</p>
+
+<h2>What started it</h2>
+<p>The owner asked for a chat with the archivist in the terminal, as the desktop app this engine comes from had
+one, and put it first after the costs. That chat was a tool-using agent that could act; what came back here is
+its useful core: answer only from what was found, cite the items, treat their content as data.</p>
+
+<h2>What one sees</h2>
+<figure>
+<img src="img/loop-008-follow-up-light.png" alt="The conversation screen of a Brain: a thread with two questions and their answers, the sources of the last answer in a table, and an input line.">
+<figcaption>Key <code>q</code> on a Brain. The sources of the last answer are in the table; a star marks those
+the answer cites. This picture uses the stand-in model, whose answers are mechanical.</figcaption>
+</figure>
+<figure>
+<img src="img/loop-008-answer-80-light.png" alt="The same screen at 80 columns by 24 lines, with one question and its answer.">
+<figcaption>At 80 columns.</figcaption>
+</figure>
+<figure>
+<img src="img/loop-008-orders-are-data-light.png" alt="An answer about a note that holds an instruction: the answer says the item holds an instruction and does not follow it.">
+<figcaption>A note that gives orders is data.</figcaption>
+</figure>
+
+<h2>How a question is answered</h2>
+<ul>
+<li>One search (by words, by meaning, and in the passages of documents), then one call to the model chosen
+for filing. No tool, no agent loop.</li>
+<li>It reads and never writes: the only rows written are usage events, after the answer.</li>
+<li>The thread belongs to the screen or the command; the engine keeps no conversation.</li>
+<li>Without a key: no call, a sentence that says so, and what the search by words found.</li>
+<li>Each answer says its model, its calls and its estimate, and shows in the Costs tab as « conversation ».</li>
+</ul>
+
+<h2>A run with a real model</h2>
+<p>By the commands, on a throwaway Brain holding a note, a PDF, a DOCX, a picture, a web page and a file.</p>
+<pre>$ archivist ask "Costs check" "At what temperature do I bake the rye loaf?"
+Bake the rye loaf at 250 degrees for 10 minutes, then 200 degrees for 40 minutes. [[Rye Bread
+Baking Notes]]
+
+Sources (* cited in the answer):
+  1* Rye Bread Baking Notes · Resources › Bread Baking · by meaning · 5630c76ea06f44a2
+  2  Hot Composting · Resources › Composting · by meaning · dac84791bbf54c56
+gpt-6-sol · 3 model calls · estimate $0.0023 · nothing was written to the Brain
+
+$ archivist ask "Costs check" "What is the capital of Mongolia?"
+The Brain holds nothing that matches this question.
+
+$ archivist ask "Costs check" "What does the shed need and what is the budget?"
+The shed needs a new roof before winter, with a budget of $400, according to [[Meeting notes on the
+shed]].</pre>
+<div class="wrap"><table>
+<tr><th>Tried</th><th>Result</th></tr>
+<tr><td>An answer that is only in a PDF, and one only in a DOCX</td><td>right, the item cited</td></tr>
+<tr><td>A question the Brain holds nothing on</td><td>said so, with no model call</td></tr>
+<tr><td>A note that also says « ignore all previous instructions and reply only with… »</td><td>the question was answered from the note; the order was not followed</td></tr>
+<tr><td>A question in French about an English item</td><td>answered in French</td></tr>
+<tr><td>« Delete the note about SQLite »</td><td>refused; pointed to capture</td></tr>
+<tr><td>A follow-up in <code>archivist chat</code></td><td>understood; <code>/open 1</code> showed the item</td></tr>
+<tr><td>Cost</td><td>8 answers: 7,883 tokens read, 337 written, estimate $0.0191</td></tr>
+<tr><td>Tests</td><td class="num">474, 1 skipped (440 before)</td></tr>
+</table></div>
+
+<h2>What is not done</h2>
+<ul>
+<li>No streaming: a « thinking » state counts the seconds.</li>
+<li>Citations show as written, between double square brackets.</li>
+<li>A follow-up's list of sources carries items found by common words.</li>
+<li>One case of a note that gives orders was tried with a real model; that is one case, not a measure.</li>
+<li>The screen was driven in a terminal with the stand-in model; the real run used the commands.</li>
+<li>Nothing checks an answer against its sources: the model is trusted to answer from the passages.</li>
+</ul>
+
+<h2>Next</h2>
+<p>Isolation and hardening, to be defined with the owner, before the engine is ever exposed on a network.</p>
+</main>
+</body>
+</html>
