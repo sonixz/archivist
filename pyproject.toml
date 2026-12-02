@@ -15,7 +15,7 @@ requires-python = ">=3.12,<3.14"
 dependencies = [
     "fastapi==0.115.12",
     "uvicorn==0.34.2",
-    "psutil==7.0.0",
+    "psutil==7.2.2",
     # Documents: PDF text and page images (PDFium, prebuilt wheels, no system install).
     "pypdfium2==4.30.0",
     # The control panel in the terminal (archivist.manager.panel), installed by default with the engine. Pure Python.
