@@ -1,0 +1,153 @@
+{
+  "schemaVersion": "loop0.report/1",
+  "projectId": "archivist",
+  "loopId": "loop-001",
+  "summary": "The knowledge engine of Second Brain GD stands alone in this repository: copied from second-brain-gd at 49fdae7 (read, never written), split from the desktop app, renamed archivist, given a start command configured by the environment, and proven to install, start and pass 209 tests on Linux with Python 3.12, offline and without a model key. It is local only. Not run: Python 3.13, the CI workflow, a real model, a real MCP client, a real Brain made by the desktop app. The repository is local: no remote, nothing pushed.",
+  "delivered": [
+    "docs/extraction-inventory.md: the inventory keep, split, out of every file of the source's engine, how the engine works, the risks, and what is unsafe on a network.",
+    "The package archivist (9,860 lines of Python): the store, the archivist, the MCP server and its proposals, the engine half of the assistant, sources, backups, packs, the key store, the API. 51 Python files and 20 migrations were copied unchanged, then split by whole functions and routes, then renamed, one commit per step.",
+    "A start command (archivist, python -m archivist) reading ARCHIVIST_API_TOKEN, ARCHIVIST_HOST, ARCHIVIST_PORT, ARCHIVIST_HOME and others from the environment, with the source's SBGD_* names still read; a missing or invalid value stops the start with one line naming the variable; only a loopback address is accepted.",
+    "pyproject.toml with the source's pins minus websockets, uv.lock with hashes, the migrations shipped as package data.",
+    "33 new tests: POST /mcp over HTTP against a started process (valid, wrong and revoked token, each level, an approved proposal filed with a receipt, a trusted client, no model key, a restart, a peer that is not local), the configuration, the checksums of the twenty migrations, the package built and installed into a fresh environment, a walk of every import.",
+    "A first run by hand from a fresh clone (docs/first-run-transcript.md) and a second one by the piloting session; resident memory about 50 MB at rest on a new Brain.",
+    "Two fixes: a stop by SIGTERM now runs the cleanup; the relay's copy of a client's token is created for the user only (0600 in a 0700 folder).",
+    "README, LICENSE (MIT, the source's copyright line), THIRD_PARTY_NOTICES, VISION, PRODUCT, ARCHITECTURE, STATUS, BACKLOG, CONTRIBUTING, LOOP.md, CLAUDE.md, AGENTS.md, .env.example, a CI workflow and a Dependabot file, the devlog."
+  ],
+  "changedFiles": [
+    "docs/extraction-inventory.md",
+    "docs/first-run-transcript.md",
+    "loops/001-mission.md",
+    "loops/001-report.json",
+    "archivist/ (52 Python files, 20 SQL migrations)",
+    "tests/python/ (27 test files, engine_process.py, fixtures)",
+    "pyproject.toml",
+    "uv.lock",
+    ".env.example",
+    ".gitignore",
+    ".gitattributes",
+    ".github/workflows/ci.yml",
+    ".github/dependabot.yml",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "VISION.md",
+    "PRODUCT.md",
+    "ARCHITECTURE.md",
+    "STATUS.md",
+    "BACKLOG.md",
+    "CONTRIBUTING.md",
+    "LOOP.md",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "devlog/index.html",
+    "devlog/loop-001.html"
+  ],
+  "decisions": [
+    "Confirmed by the owner (2026-11-30): a repository of its own for the engine, open source and self-hostable, extracted and not rewritten; created locally and joined to GitHub later; one engine for the desktop app and anything else built on it; no exposure on a network before hardening.",
+    "Assumed, not answered by the owner: the licence is MIT with the source's copyright line.",
+    "Proposed and applied: the Python package is named archivist; file names and format ids baked into data stay; environment variables are ARCHIVIST_* with SBGD_* still read.",
+    "Proposed and applied: the chat, voice memos, the capture bookmarklet, missions, the engine as an MCP client and billing stay in the desktop app for now.",
+    "Departure from the inventory: ARCHIVIST_HOST accepts a loopback address only, instead of a free host variable, to hold the owner's decision on the network.",
+    "Departure: the default data folder is named archivist, not second-brain-gd, so that the engine never opens the desktop app's live folder by default.",
+    "Departure: one function of missions (the undo of a saved mission) was carried into the assistant's core so that a journal entry made by the desktop app can still be undone.",
+    "Departure: the starter notes of a new Brain were not rewritten; import by server path was kept unchanged; the relay still reads its port and token from the data folder; web_search, transcribe and the recorded OCR mode stay in the code though nothing kept calls them.",
+    "Four carried-over tests were adapted instead of removed, because their subject is kept and only their vehicle was the chat (test_graph_actions helper, two fallback tests, the language rule test, the last lines of one folder import test). The owner may prefer that they leave.",
+    "The lock file is uv.lock (uv 0.12.9, hashes) instead of the source's requirements.lock.",
+    "The three warnings of the rendered mission (the promise against « any change in second-brain-gd » being out of scope) are false alarms: the promise is kept inside this repository, and the source was not touched.",
+    "A security fix was made inside a kept route (the token file's mode) though the mission says not to rewrite kept code: a secret readable by other accounts was not left as found."
+  ],
+  "tests": [
+    {
+      "command": "uv run python -m unittest discover -s tests/python -t . -v (fresh clone at 052657d, Python 3.12.3)",
+      "result": "passed",
+      "notes": "Ran 209 tests in 48.693s, OK (skipped=1). The skipped test needs Tesseract, which is not installed. Source: 356 tests; 135 not copied, 45 left after the split, each because what it tests stayed in the desktop app; 176 carried over; 33 new."
+    },
+    {
+      "command": ".venv/bin/python -m unittest discover -s tests/python -t . (piloting session, after the token file fix, no OPENAI_API_KEY)",
+      "result": "passed",
+      "notes": "Ran 209 tests in 84.046s, OK (skipped=1)."
+    },
+    {
+      "command": "uv run ruff check archivist tests",
+      "result": "passed",
+      "notes": "All checks passed. Lint for errors only: there is no format check and no type check."
+    },
+    {
+      "command": "README quick start from a fresh clone, then curl: /health, a client, POST /mcp initialize, tools/list, propose_item, approval, get_item, search, restart, a direct client, revocation",
+      "result": "passed",
+      "notes": "Transcript in docs/first-run-transcript.md. Fake model and no model; no real model call."
+    },
+    {
+      "command": "Piloting session's own run in a temporary data folder: start, /health, management without token (401), a client, tools/list (200, 13 tools), wrong token (401), propose_item (pending), stop by SIGTERM (server.json removed), restart, my_proposals (still pending), revoke (200), revoked token (401)",
+      "result": "passed",
+      "notes": "VmRSS 50,124 kB after the start, 49,396 kB after the restart, 49,652 kB after the calls."
+    },
+    {
+      "command": "git -C /path/to/second-brain-gd status --short; git rev-parse --short HEAD",
+      "result": "passed",
+      "notes": "Empty status, HEAD 49fdae7, at the end of the loop."
+    },
+    {
+      "command": "lint_diagrams on PRODUCT.md and ARCHITECTURE.md",
+      "result": "passed",
+      "notes": "Four diagrams, no issue."
+    },
+    {
+      "command": "The test suite on Python 3.13",
+      "result": "not_run",
+      "notes": "No Python 3.13 on the machine; none was downloaded."
+    },
+    {
+      "command": ".github/workflows/ci.yml",
+      "result": "not_run",
+      "notes": "The repository has no remote. The workflow has install, lint and tests; no format check, no type check, no secret scanner; actions pinned by major tag."
+    },
+    {
+      "command": "A filing with a real model; PUT /keys/openai and POST /keys/openai/test",
+      "result": "not_run",
+      "notes": "No model key was used or looked for."
+    },
+    {
+      "command": "Opening a real Brain made by the desktop app",
+      "result": "not_run",
+      "notes": "Only a database built from the source's SQL files was opened; the owner's data was not touched."
+    },
+    {
+      "command": "A real MCP client (a coding agent) connected to the engine",
+      "result": "not_run",
+      "notes": "Calls were made with curl. Loop 002."
+    }
+  ],
+  "blockers": [],
+  "remainingWork": [
+    "Python 3.13: run the suite.",
+    "Run the CI workflow at the first push; add a format check, a type check and a secret scanner; pin actions by commit.",
+    "A filing with a real model and its cost per item; the key routes.",
+    "Open a copy of a real Brain made by the desktop app.",
+    "A real MCP client end to end, a second client after a restart, duplicates, corrections, provenance, refusals; memory under use and with a Brain of a real size (Loop 002).",
+    "The Tesseract path of OCR.",
+    "An item proposed without a model key is never filed later on its own.",
+    "GET /health writes to the database at each call.",
+    "Messages that speak of « the app », the MCP server name second-brain, starter notes that describe the desktop app, receipts in French.",
+    "pydantic is imported directly and declared only through fastapi; dead names left by the split.",
+    "The stdio relay always calls 127.0.0.1.",
+    "Hardening for a network: the whole list at the end of docs/extraction-inventory.md.",
+    "Second Brain GD still carries its own copy of the engine: two copies exist until the desktop app runs this one.",
+    "The owner's: the licence, the package and variable names, what comes back first from the desktop app, the archivist's language, when and how the repository is joined to GitHub.",
+    "LICENSE keeps the source's line « Copyright (c) 2026 sonixz »: the owner may want another holder's name before the repository is public."
+  ],
+  "recommendedNextSteps": [
+    "Loop 002: end to end with a real coding agent as MCP client, and the two measures (memory under use, cost of a filing with a real model, which needs the owner's key).",
+    "Join the repository to GitHub so that the work is kept outside one machine and the CI runs.",
+    "Freeze the engine inside second-brain-gd until the desktop app runs Archivist.",
+    "Then the hardening loop, before any machine on a network."
+  ],
+  "reportedAt": "2026-11-30T23:07:00Z",
+  "submittedBy": "Claude Code (Claude Fable 5.2), piloting session loop0, with a build agent",
+  "cost": {
+    "durationSeconds": null,
+    "inputTokens": null,
+    "outputTokens": null,
+    "usd": null
+  }
+}

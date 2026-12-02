@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 001 · The engine stands alone · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 001 · 2026-11-30</p>
+<h1>The engine stands alone</h1>
+<p class="meta">Extracted, installed and tested without the desktop app.</p>
+
+<h2>What started it</h2>
+<p>On 2026-11-30 the owner asked for the whole repository to be created locally and joined to GitHub later, and
+let the session go on at its own pace.</p>
+<p>The owner had decided the same day that the engine of Second Brain GD would get a repository of its own, open
+source and self-hostable, extracted and not rewritten. This loop is that extraction.</p>
+
+<h2>What changed</h2>
+<ul>
+<li><strong>An inventory first.</strong> The source was read without being written, file by file: keep, split, or
+leave in the desktop app. It is <code>docs/extraction-inventory.md</code>, committed with the mission before any
+code.</li>
+<li><strong>Copy, then split, then rename</strong>, one commit each, so that each step can be compared with the
+source. 51 Python files and the twenty migrations came over unchanged; the installer, the voice, the agent room,
+the browser extension, the chat and the background jobs stayed behind. The package is 9,860 lines.</li>
+<li><strong>The hard cut</strong> was the assistant's core file: the archivist borrowed its journal, its undo and
+its model call from a file that was mostly the chat. It was cut by whole functions; the engine half stayed.</li>
+<li><strong>A start command</strong>, <code>archivist</code>, configured by environment variables, which accepts a
+loopback address only and stops with one line naming the variable when a value is missing.</li>
+<li><strong>The same data.</strong> The twenty migrations are byte for byte the source's, and a test holds their
+checksums: a Brain made by the desktop app has the schema this engine expects.</li>
+</ul>
+
+<h2>Tests</h2>
+<div class="wrap"><table>
+<tr><th>Tests</th><th class="num">Count</th><th>Why</th></tr>
+<tr><td>In the source</td><td class="num">356</td><td></td></tr>
+<tr><td>Not copied</td><td class="num">135</td><td>seventeen files that test what stayed in the desktop app</td></tr>
+<tr><td>Left after the split</td><td class="num">45</td><td>the chat, its tools, the PDF export, the installer</td></tr>
+<tr><td>Carried over</td><td class="num">176</td><td>four of them adapted: their subject stayed, their vehicle was the chat</td></tr>
+<tr><td>New</td><td class="num">33</td><td>MCP over HTTP, configuration, checksums, installed package, imports</td></tr>
+<tr><td><strong>Run</strong></td><td class="num"><strong>209</strong></td><td>208 passed, 1 skipped (Tesseract is not installed), 0 failed</td></tr>
+</table></div>
+<pre>$ uv run python -m unittest discover -s tests/python -t . -v
+Ran 209 tests in 48.693s
+OK (skipped=1)
+$ uv run ruff check archivist tests
+All checks passed!</pre>
+<p class="note">The suite was run again by the piloting session after the build, with the same result, on
+Python 3.12.3. Python 3.13 was not run.</p>
+
+<h2>Real use</h2>
+<p>The engine was started from a fresh clone with the README's commands and called with curl; the full transcript
+is <code>docs/first-run-transcript.md</code>. The piloting session then ran its own check in a temporary data
+folder:</p>
+<pre>started pid=… ; rss=VmRSS: 50124 kB
+health: {"status":"ok","database":"ok","version":"0.1.0", …}
+no token on management: 401
+client id=c7be4c4c67a token length=49
+tools/list: 200 · 13 tools for a client of level propose_items
+wrong token: 401 {"error": "unknown or revoked token: connect this tool again from the app"}
+propose_item: 200 {"proposal": "p8a6f43766a", "status": "pending",
+  "receipt": "waiting for the user's approval in the app (proposal p8a6f43766a); check later with my_proposals"}
+stopped; server.json left behind: no
+started pid=… ; rss=VmRSS: 49396 kB
+after restart, my_proposals: 200 · the same proposal, still pending
+revoke: 200
+revoked token: 401</pre>
+<p>About 50 MB of resident memory at rest on a new Brain. That says what the engine takes when idle, not under
+load or with a large Brain.</p>
+
+<h2>Found on the way</h2>
+<div class="card">
+<ul>
+<li><strong>Fixed:</strong> a stop by SIGTERM skipped the cleanup and left the service recorded as running.</li>
+<li><strong>Fixed:</strong> the copy of a client's token written for the stdio relay could be read by other
+accounts of the machine. It is now private to the user, and a test checks it.</li>
+<li><strong>Kept and listed:</strong> an item proposed without a model key is never filed later on its own;
+<code>GET /health</code> writes to the database; messages still speak of « the app »; the archivist's prompt and
+receipts are in French.</li>
+</ul>
+</div>
+
+<h2>What is left</h2>
+<ul>
+<li>Python 3.13, the CI workflow, a call to a real model, a real Brain made by the desktop app, a real MCP client:
+none of them was run.</li>
+<li>The engine is local only. Hardening it for a network is a loop of its own, and its list is at the end of the
+inventory.</li>
+<li>The repository has no remote: nothing is pushed.</li>
+<li>Until the desktop app runs this engine, two copies of it exist.</li>
+</ul>
+<p class="note">Report: <code>loops/001-report.json</code>. Mission: <code>loops/001-mission.md</code>.</p>
+</main>
+</body>
+</html>

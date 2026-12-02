@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archivist · one memory for your agents, kept in order</title>
+<meta name="description" content="Archivist is an open-source knowledge engine you host yourself. Your coding agents propose what they learn, an archivist files it, and every agent reads the same thing.">
+<style>
+  :root {
+    --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff;
+    --accent: #2f5d50; --accent-ink: #ffffff; --wash: #eef3f0; --term: #1e1e1e; --term-ink: #e6e3dc;
+    --term-dim: #9a968d; --term-key: #8fc7b3; --warn: #8a5a12; --warn-wash: #fbf3e2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b;
+      --accent: #8fc7b3; --accent-ink: #12211c; --wash: #1d2623; --term: #0f0f0e; --term-ink: #e6e3dc;
+      --term-dim: #8d897f; --term-key: #8fc7b3; --warn: #e2b872; --warn-wash: #2a2318;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  code, pre, .mono { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; }
+  code { font-size: 0.92em; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+  .narrow { max-width: 720px; }
+
+  header.top { border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; padding-top: 14px; padding-bottom: 14px; }
+  .mark { font-weight: 700; letter-spacing: 0.01em; color: var(--ink); text-decoration: none; margin-right: auto; }
+  .mark span { color: var(--accent); }
+  nav a { color: var(--soft); text-decoration: none; font-size: 0.95rem; margin-left: 0; margin-right: 16px; }
+  nav a:last-child { margin-right: 0; }
+  nav a:hover { color: var(--accent); }
+
+  .hero { padding-top: 56px; padding-bottom: 28px; }
+  .eyebrow { font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 10px; }
+  h1 { font-size: clamp(2rem, 5.2vw, 3.2rem); line-height: 1.12; margin: 0 0 18px; letter-spacing: -0.015em; max-width: 17em; }
+  .lede { font-size: 1.15rem; color: var(--soft); max-width: 40em; margin: 0 0 24px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; border: 1px solid var(--accent); }
+  .btn.solid { background: var(--accent); color: var(--accent-ink); }
+  .btn.plain { color: var(--accent); }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; font-size: 0.88rem; color: var(--soft); }
+  .facts li { border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; background: var(--card); }
+
+  .shot { margin: 28px 0 0; border-radius: 10px; overflow-x: auto; border: 1px solid var(--line); background: var(--term); }
+  .shot img { display: block; width: 100%; height: auto; }
+  @media (max-width: 700px) { .shot img { min-width: 560px; } }
+  figure { margin: 0; }
+  figcaption { color: var(--soft); font-size: 0.92rem; margin-top: 8px; }
+
+  section { padding: 56px 0 8px; }
+  h2 { font-size: clamp(1.45rem, 3vw, 1.9rem); line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.01em; }
+  .sub { color: var(--soft); max-width: 44em; margin: 0 0 26px; }
+
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; padding: 0; margin: 0; list-style: none; counter-reset: step; }
+  .steps li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 16px; counter-increment: step; }
+  .steps li::before { content: counter(step); display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 50%; background: var(--wash); color: var(--accent); font-weight: 700; font-size: 0.9rem; margin-bottom: 10px; }
+  .steps h3 { margin: 0 0 6px; font-size: 1.08rem; }
+  .steps p { margin: 0; color: var(--soft); font-size: 0.97rem; }
+
+  pre.term { background: var(--term); color: var(--term-ink); border-radius: 10px; padding: 18px 18px; margin: 0; overflow-x: auto; font-size: 0.86rem; line-height: 1.55; border: 1px solid var(--line); }
+  pre.term .p { color: var(--term-key); }
+  pre.term .d { color: var(--term-dim); }
+  .note { color: var(--soft); font-size: 0.92rem; margin-top: 10px; max-width: 46em; }
+
+  .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 26px 20px; }
+  .gallery .shot { margin-top: 0; }
+
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; }
+  .panel h3 { margin: 0 0 10px; font-size: 1.08rem; }
+  .panel ul { margin: 0; padding-left: 1.1em; }
+  .panel li { margin: 0 0 8px; }
+  .panel li:last-child { margin-bottom: 0; }
+  .panel.not { background: var(--warn-wash); border-color: transparent; }
+  .panel.not h3 { color: var(--warn); }
+
+  .where { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+  .where a { display: block; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; text-decoration: none; color: inherit; }
+  .where a:hover, .where a:focus-visible { border-color: var(--accent); }
+  .where strong { display: block; color: var(--accent); margin-bottom: 2px; }
+  .where span { color: var(--soft); font-size: 0.93rem; }
+
+  footer { margin-top: 64px; border-top: 1px solid var(--line); color: var(--soft); font-size: 0.92rem; }
+  footer .wrap { padding-top: 22px; padding-bottom: 40px; }
+  footer p { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="#top">Archivist<span>.</span></a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#screens">Screens</a>
+      <a href="#start">Start</a>
+      <a href="devlog/index.html">Devlog</a>
+      <a href="https://github.com/sonixz/archivist">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<div class="wrap hero">
+  <p class="eyebrow">Open source · self-hosted · early</p>
+  <h1>Your agents forget. Give them one memory, and someone to keep it in order.</h1>
+  <p class="lede">Archivist is a knowledge engine you run on your own machine. Your coding agents propose what they
+  learn; an archivist files it, by one rule, in one place; every agent you connect then reads the same thing.</p>
+  <div class="actions">
+    <a class="btn solid" href="#start">Start it in five commands</a>
+    <a class="btn plain" href="https://github.com/sonixz/archivist">Read the code</a>
+  </div>
+  <ul class="facts" aria-label="Where the project stands">
+    <li>Local only, for now</li>
+    <li>Python 3.12 and 3.13</li>
+    <li>More than 370 tests, offline</li>
+    <li>Your own model key</li>
+    <li>MIT</li>
+  </ul>
+  <figure>
+    <div class="shot"><img src="devlog/img/loop-004-brains.png" width="1238" height="781"
+      alt="The Archivist panel in a terminal: two Brains running on 127.0.0.1, each with its port, its number of items, what waits in the Inbox and one proposal that waits for the owner."></div>
+    <figcaption>The panel, in a terminal: one Brain per project, each on its own port, and what waits for you.</figcaption>
+  </figure>
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>Agents propose. The archivist files. Everyone reads.</h2>
+    <p class="sub">Every tool keeps its own notes, and none of them knows what the other learned yesterday.
+    Archivist is the one place, with one door.</p>
+    <ol class="steps">
+      <li>
+        <h3>An agent proposes</h3>
+        <p>Claude Code, Codex or any MCP client connects with a token of its own and a level: read, propose items,
+        propose changes. No agent writes directly.</p>
+      </li>
+      <li>
+        <h3>The archivist files</h3>
+        <p>One model call decides the place, the themes and the links, by the PARA kinds: projects, areas,
+        resources, archives. When it is not sure, the item waits in the Inbox with a question.</p>
+      </li>
+      <li>
+        <h3>You stay in charge</h3>
+        <p>You approve what an agent proposes, unless you marked it trusted. Every change has an author, a receipt
+        and a line in the journal, and can be undone.</p>
+      </li>
+      <li>
+        <h3>Every agent reads</h3>
+        <p>Twelve read tools over MCP: search by words and by meaning, places, items, links, what changed lately.
+        What one agent learned, the next one finds.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="moment">
+  <div class="wrap">
+    <h2>The moment after you give it something</h2>
+    <p class="sub">You can fill a Brain yourself too: a note, a file, a folder, a web address. The answer says
+    where it went, in the archivist's own words.</p>
+<pre class="term" aria-label="A real run of the capture commands"><span class="p">$</span> archivist capture note research --title "Rye bread hydration" \
+    --text "A rye loaf at 80 percent hydration needs a tin; shape with wet hands…"
+Filed: « Rye bread hydration » in Resources › Bread baking (a new place) · themes: bread-baking
+<span class="d">Receipt: A note on shaping and proofing an 80 percent hydration rye loaf, filed in
+         Resources › Bread baking. New place created.
+Journal: created by owner; filed by the archivist</span>
+
+<span class="p">$</span> archivist capture file research sourdough.md
+Filed: « Sourdough Starter Schedule » in Resources › Bread baking · themes: sourdough, baking
+<span class="d">Receipt: A reference on sourdough starter care and loaf proportions, filed in
+         Resources › Bread baking, linked to 1 item.</span>
+
+<span class="p">$</span> archivist capture file research sourdough.md
+Already in this Brain: « Sourdough Starter Schedule ». Nothing was added.</pre>
+    <p class="note">From a real run with a real model, on a throwaway Brain; the project name is shortened here. A note took about three
+    seconds, a file seven. With no model key nothing is lost: the item waits in the Inbox and is filed when a key
+    arrives.</p>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <h2>A panel in the terminal, and the same as plain commands</h2>
+    <p class="sub">Type <code>archivist</code>. Create a project, give its Brain a model key, create a user for
+    your agent, copy the block into the agent's configuration. Everything the panel does, a command does too,
+    with <code>--json</code> for scripts.</p>
+    <div class="gallery">
+      <figure>
+        <div class="shot"><img loading="lazy" src="devlog/img/loop-004-library-places.png" width="1238" height="781"
+          alt="The Library tab of a Brain: places grouped by kind, Inbox, Projects, Areas, Resources, Archives, with the number of items in each."></div>
+        <figcaption>The Library: what a Brain holds, by kind. Enter opens a place, then an item.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><img loading="lazy" src="devlog/img/loop-005-capture-choice.png" width="1238" height="781"
+          alt="The capture dialog: four choices, a note, a file, a folder, a web address, each with a line saying what happens to it."></div>
+        <figcaption>One key to give a Brain a note, a file, a folder or a web address.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><img loading="lazy" src="devlog/img/loop-005-folder-count.png" width="1238" height="781"
+          alt="A folder is counted before anything is taken: four files would be taken, one would not, then the question: take four files?"></div>
+        <figcaption>A folder never starts by itself: the count, what is left out and why, then a question.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><img loading="lazy" src="devlog/img/loop-004-key-dialog.png" width="1238" height="781"
+          alt="The model key dialog: a field where the key shows as dots, and a paragraph saying the provider checks it before it is kept and that it is never shown again."></div>
+        <figcaption>The model key: typed as dots, checked before it is kept, never shown again.</figcaption>
+      </figure>
+    </div>
+    <p class="note">Every picture is a real screen, taken from the running panel. More of them, loop by loop, are
+    in the <a href="devlog/index.html">devlog</a>.</p>
+  </div>
+</section>
+
+<section id="what">
+  <div class="wrap">
+    <h2>What is in the box, and what is not</h2>
+    <p class="sub">This page says what works today and nothing more.</p>
+    <div class="two">
+      <div class="panel">
+        <h3>It does</h3>
+        <ul>
+          <li>Keep everything of a Brain in <strong>one folder</strong>: a SQLite database, the originals of your
+          documents, the backups.</li>
+          <li>Speak <strong>MCP</strong> over HTTP: twelve tools that read, two that propose, a token and a level
+          for each client.</li>
+          <li>File with <strong>your own model key</strong>, about half a cent per item by its own count.</li>
+          <li>Run <strong>several Brains</strong> on one machine, one per project, each with its users.</li>
+          <li>Keep a <strong>journal</strong> of every change by author, with restore points; make and check
+          <strong>backups</strong>.</li>
+        </ul>
+      </div>
+      <div class="panel not">
+        <h3>It does not, yet</h3>
+        <ul>
+          <li><strong>It is local only.</strong> It listens on 127.0.0.1 and refuses anything else. It is not
+          hardened for a network: do not put it behind a proxy.</li>
+          <li>Brains on one machine are separate folders and processes, not isolated from each other.</li>
+          <li>It files with one model provider.</li>
+          <li>The panel was tried in one kind of terminal, on Linux.</li>
+          <li>It has no web interface, no accounts and no hosted version.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2>Start it</h2>
+    <p class="sub">You need Python 3.12 or 3.13 and <a href="https://docs.astral.sh/uv/">uv</a>. Nothing leaves
+    your machine except the calls to the model provider, with your key.</p>
+<pre class="term"><span class="p">$</span> git clone https://github.com/sonixz/archivist
+<span class="p">$</span> cd archivist
+<span class="p">$</span> uv sync --locked
+<span class="p">$</span> uv run archivist             <span class="d"># the panel: n creates a project and its Brain</span>
+<span class="p">$</span> uv run archivist status      <span class="d"># the same, as plain text</span></pre>
+    <p class="note">In a Brain: <code>2</code> then <code>k</code> gives it a model key, <code>4</code> then
+    <code>n</code> creates a user and shows the block to paste into your agent, <code>a</code> captures something.
+    <code>?</code> lists the keys of any screen.</p>
+  </div>
+</section>
+
+<section id="more">
+  <div class="wrap">
+    <h2>Read more</h2>
+    <p class="sub">The project is built in small loops, each with a mission, a real run and a report of what was
+    not checked.</p>
+    <ul class="where">
+      <li><a href="https://github.com/sonixz/archivist#readme"><strong>README</strong><span>The first visit: start, connect an agent, capture.</span></a></li>
+      <li><a href="https://github.com/sonixz/archivist/tree/main/docs"><strong>Documents</strong><span>Commands, the panel, configuration, the engine's API, the MCP tools.</span></a></li>
+      <li><a href="https://github.com/sonixz/archivist/blob/main/STATUS.md"><strong>Status</strong><span>What is verified, loop by loop, and what is not.</span></a></li>
+      <li><a href="https://github.com/sonixz/archivist/blob/main/ARCHITECTURE.md"><strong>Architecture</strong><span>The parts, four diagrams, the known weaknesses.</span></a></li>
+      <li><a href="devlog/index.html"><strong>Devlog</strong><span>One page per loop, with the screens.</span></a></li>
+      <li><a href="https://github.com/sonixz/archivist/blob/main/SECURITY.md"><strong>Security</strong><span>Why it is local only, and how to report a fault.</span></a></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Archivist is the knowledge engine of a desktop app, Second Brain GD, given a repository of its own.</p>
+    <p>MIT licence. No tracker, no script, no outside font on this page.</p>
+  </div>
+</footer>
+
+</body>
+</html>

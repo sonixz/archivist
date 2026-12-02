@@ -1,0 +1,185 @@
+{
+  "schemaVersion": "loop0.report/1",
+  "projectId": "archivist",
+  "loopId": "loop-002",
+  "summary": "Archivist was tried end to end. Two real coding agents (Claude Code and Codex) proposed and read through MCP, across a restart, each with its own token. The archivist's rules were tried on purpose and six faults were fixed with tests, the main one being an item filed twice after the archivist renamed it. What waited in the Inbox for a model is now filed when one arrives. A real model filed 26 quality cases: the right place for 24 of 24, the expected links for 6 of 10, about half a cent per item by the engine's own price table. Brains of 1,000, 5,000 and 10,000 synthetic items were measured (87 MB at the peak at 10,000). 245 tests pass on Python 3.12 and 3.13. Not done: real vectors end to end at size, a real Brain made by the desktop app, the CI workflow. Found and not fixed: the engine answers nobody while it files a trusted client's proposal. The repository is still local, nothing is pushed.",
+  "delivered": [
+    "tools/mcp_client_trial.py: the official MCP Python SDK (mcp 2.3.0) drives the engine over Streamable HTTP and through the stdio relay; the server needed no change. Eight tests.",
+    "docs/agents-trial.md: Claude Code 2.1.331 proposed over MCP with the real model filing; after a restart a second Claude Code session and Codex CLI 0.169.0, with a read token, found the item; the journal names the proposing client as author. README section « Connect a coding agent » with the configuration block that was used.",
+    "Rules tried and fixed, 17 tests: a duplicate is refused by the title it was first proposed under after a rename; the duplicate check runs again at approval; a change that changes nothing says so; an agent's item shows its origin and source; an item proposed over MCP wakes the meaning worker; two refusals say what to do without naming the desktop app.",
+    "An item left in the Inbox for lack of a model is filed when one arrives, at the start and when a key is saved, 25 per start, never twice. Six tests.",
+    "quality/cases.jsonl (26 cases, English and French) and quality/run.py, which refuses the fake model unless asked and is not part of the default test command; quality/results.md with the first run on the real model.",
+    "tools/make_synthetic_brain.py and tools/measure_scale.py; docs/scale.md with the method, the machine and the figures at 1,000, 5,000 and 10,000 items.",
+    "tools/stop_during_filing.py and docs/stop-and-restart.md: a stop by SIGTERM in the middle of filing loses nothing and applies nothing twice.",
+    "The suite on Python 3.13.15, in an interpreter installed in uv's own folder.",
+    "README, STATUS, BACKLOG, PRODUCT, ARCHITECTURE and VISION updated; the devlog entry. VISION carries two decisions the owner took during the loop: the engine has its own interface in the terminal; what is built around the engine is a separate work, outside this repository."
+  ],
+  "changedFiles": [
+    "archivist/mcp/proposals.py",
+    "archivist/mcp/server.py",
+    "archivist/api/mcp_routes.py",
+    "archivist/api/app.py",
+    "archivist/api/key_routes.py",
+    "archivist/assistant/llm.py",
+    "tools/mcp_client_trial.py",
+    "tools/make_synthetic_brain.py",
+    "tools/measure_scale.py",
+    "tools/stop_during_filing.py",
+    "quality/cases.jsonl",
+    "quality/run.py",
+    "quality/results.md",
+    "tests/python/test_sdk_client.py",
+    "tests/python/test_rules_trial.py",
+    "tests/python/test_inbox_filing.py",
+    "tests/python/test_quality_cases.py",
+    "tests/python/test_scale_tools.py",
+    "tests/python/test_stop_and_restart.py",
+    "docs/agents-trial.md",
+    "docs/scale.md",
+    "docs/stop-and-restart.md",
+    "pyproject.toml",
+    "uv.lock",
+    ".env.example",
+    "README.md",
+    "STATUS.md",
+    "BACKLOG.md",
+    "PRODUCT.md",
+    "ARCHITECTURE.md",
+    "VISION.md",
+    "devlog/index.html",
+    "devlog/loop-002.html",
+    "loops/002-mission.md",
+    "loops/002-report.json"
+  ],
+  "decisions": [
+    "Confirmed by the owner (2026-11-30): this loop is run now; isolation then a deployment on a cloud machine come after; the desktop app's model key may be used for tests.",
+    "Decided by the owner during the loop (2026-11-30): Archivist, the engine, has its own interface in the terminal, by default, in this repository; the desktop app keeps its own, and so does anything built outside this repository. Recorded in VISION.md; not built.",
+    "Decided by the owner during the loop (2026-11-30): the open-source repository is one work; whatever is built around it is another, outside this repository. Recorded in VISION.md.",
+    "The duplicate after a rename is found through the title kept in the proposal's payload: no new column, no migration. A first-title match refuses even if the owner later renamed the item; items in the trash are not duplicates; former titles of items that did not come through MCP are not checked.",
+    "The Inbox catch-up is bounded at 25 items per start and per key save, in order of arrival, and uses the default confidence floor of 0.6.",
+    "The MCP SDK is a development dependency group installed by default, not a dependency of the package; its notices are not yet in THIRD_PARTY_NOTICES.md.",
+    "Two refusal messages were reworded (level too low, revoked token) so that they say what to do instead; the other messages that speak of « the app » were left.",
+    "Two fake-only variables were added, ARCHIVIST_FAKE_TITLES and ARCHIVIST_FAKE_DELAY_MS, for the trials.",
+    "Not fixed on purpose: the model call on the event loop with a write transaction open. Moving it would let two proposals write at once; it needs a design of its own, in the isolation and hardening loop.",
+    "Scale was measured with the fake model's vectors, as proposed in the mission; the cost of real vectors was measured apart on the engine's own function.",
+    "Real-model runs were made by the piloting session only, with the key read from the system's credential store, passed to the engine's process and never shown or written. Only test items written for the purpose were sent.",
+    "The three warnings of the rendered mission are false alarms: neither the translation of the prompt nor a container image is needed to keep the promises of this loop.",
+    "Left to the owner: the same content under another title, contradictions, a correction that supersedes an item, the language of places."
+  ],
+  "tests": [
+    {
+      "command": "uv run python -m unittest discover -s tests/python -t . -v (Python 3.12.3, build agent)",
+      "result": "passed",
+      "notes": "Ran 245 tests in 199.228s, OK (skipped=1). 209 before, 36 new, none removed or weakened. The skipped test needs Tesseract."
+    },
+    {
+      "command": ".venv/bin/python -m unittest discover -s tests/python -t . (Python 3.12.3, piloting session, no OPENAI_API_KEY)",
+      "result": "passed",
+      "notes": "Ran 245 tests in 194.881s, OK (skipped=1)."
+    },
+    {
+      "command": "The same suite on Python 3.13.15 (interpreter from uv python install 3.13, separate environment)",
+      "result": "passed",
+      "notes": "Ran 245 tests in 129.921s, OK (skipped=1). Two ResourceWarning lines about an unclosed database that 3.12 does not print."
+    },
+    {
+      "command": "uv run ruff check archivist tests tools quality",
+      "result": "passed",
+      "notes": "All checks passed."
+    },
+    {
+      "command": "Real coding agents: claude -p with --mcp-config and codex exec with mcp_servers.archivist.*, against an engine from a clone at 497cd67, real model",
+      "result": "passed",
+      "notes": "Claude Code proposed and got a receipt; after a restart a read-level Claude Code session and Codex found the item; the read-level client did not see propose_item. Transcript in docs/agents-trial.md. This ran before the fixes of the loop."
+    },
+    {
+      "command": "quality/run.py against an engine with the real model (gpt-6-sol), new Brain, 26 cases",
+      "result": "passed",
+      "notes": "Place kind 24/24, place 24/24, links 6/10, Inbox 26/26, type 2/2; 38,348 tokens in, 5,379 out, estimated 0.1305 USD by the engine's price table; 57 MB at the peak. A score, not a pass or fail: four expected links were missed."
+    },
+    {
+      "command": "Duplicate after a rename with the real model: two renamed items proposed again under their first title and under the archivist's title",
+      "result": "passed",
+      "notes": "All four refused, the receipt names the existing item and says it was renamed."
+    },
+    {
+      "command": "tools/make_synthetic_brain.py and tools/measure_scale.py at 1,000, 5,000 and 10,000 items",
+      "result": "passed",
+      "notes": "At 10,000: start 2.54 s, 76.3 MB at rest, 86.6 MB at the peak, MCP search 82 ms and proposal 328 ms (medians), database 50 MB. One run per size, fake vectors of 64 numbers. Generating 10,000 items took 17 minutes."
+    },
+    {
+      "command": "tools/stop_during_filing.py, two runs",
+      "result": "passed",
+      "notes": "0 lost, 0 applied twice, 0 stuck. /health waited 694 ms and 3,910 ms while a trusted client's proposal was filed."
+    },
+    {
+      "command": "git -C /path/to/second-brain-gd status --short; git rev-parse --short HEAD",
+      "result": "passed",
+      "notes": "Empty status, HEAD 49fdae7."
+    },
+    {
+      "command": "A search for the shapes of keys and tokens over the tracked files and the new documents",
+      "result": "passed",
+      "notes": "Nothing found."
+    },
+    {
+      "command": "Search and related ideas with real vectors at 1,000 items or more, end to end",
+      "result": "not_run",
+      "notes": "Only a micro-measure of the engine's dot product on 1,536-number vectors: about 440 ms per search at 10,000 items."
+    },
+    {
+      "command": ".github/workflows/ci.yml",
+      "result": "not_run",
+      "notes": "No remote. It still lints archivist and tests only."
+    },
+    {
+      "command": "Opening a real Brain made by the desktop app",
+      "result": "not_run",
+      "notes": "The owner's data was not touched."
+    },
+    {
+      "command": "PUT /keys/openai over HTTP; the Tesseract path; a stop by SIGKILL; several clients at once",
+      "result": "not_run",
+      "notes": "The key route's catch-up was tested as a function with the provider check mocked."
+    },
+    {
+      "command": "The real coding agents again after the fixes of this loop",
+      "result": "not_run",
+      "notes": "The agents trial ran on the commit of the mission; the fixes were then tried with the SDK client, the tests and the real-model duplicate trial."
+    }
+  ],
+  "blockers": [],
+  "remainingWork": [
+    "The engine answers nobody while it files a trusted client's proposal: the model call runs on the event loop, with a write transaction open.",
+    "Search by meaning and related ideas compare every vector in plain Python; related ideas cost the square of the size. Measure with real vectors end to end, then decide on an index.",
+    "A client's first proposal copies the whole database as a restore point, even with automatic backups off.",
+    "The same content under another title is filed twice; contradictions are not flagged; a correction does not supersede the item it corrects; places are named in the language of the first item filed there; four of ten expected links were missed.",
+    "The archivist's own filing has no author in the journal.",
+    "Run the CI workflow at the first push; add a format check, a type check and a secret scanner; lint tools and quality there; pin actions by commit.",
+    "Open a copy of a real Brain made by the desktop app.",
+    "The key routes over HTTP; the Tesseract path of OCR.",
+    "GET /health writes to the database at each call.",
+    "Messages that still speak of « the app », the MCP server name second-brain, starter notes that describe the desktop app.",
+    "The rate limit of proposals is in memory; the timeline is ordered by a clock that can step back.",
+    "The MCP SDK's notices are not in THIRD_PARTY_NOTICES.md; pydantic is declared only through fastapi; dead names left by the split; two unclosed-database warnings on Python 3.13.",
+    "The stdio relay always calls 127.0.0.1.",
+    "Compare the engine's price table with the provider's invoice; count the vectors in the usage.",
+    "Hardening for a network: the whole list at the end of docs/extraction-inventory.md.",
+    "Second Brain GD still carries its own copy of the engine, without the fixes of Loops 001 and 002.",
+    "The owner's: the licence, the names, when the repository is joined to GitHub, the copyright holder's line, the product questions above."
+  ],
+  "recommendedNextSteps": [
+    "Loop 003: the engine's own interface in the terminal, as the owner decided, with a durable record of calls underneath.",
+    "Then isolation and hardening, starting with the model call off the event loop.",
+    "Then a deployment on one machine, with the owner's go for the cost.",
+    "Join the repository to GitHub: the work would no longer depend on one disk, and the CI would run."
+  ],
+  "reportedAt": "2026-12-01T00:30:00Z",
+  "submittedBy": "Claude Code (Claude Fable 5.2), piloting session loop0, with a build agent",
+  "cost": {
+    "durationSeconds": null,
+    "inputTokens": null,
+    "outputTokens": null,
+    "usd": null
+  }
+}

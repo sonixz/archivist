@@ -1,0 +1,174 @@
+# Commands
+
+Reference: every `archivist` command, with its options and exit codes. The text agrees with
+`archivist --help` and the help of each command (`archivist users add --help`).
+
+Run them from the clone with `uv run archivist …`, or with `.venv/bin/archivist …`.
+
+## In short
+
+```text
+archivist                         the control panel (needs a terminal of 80 x 24 or more)
+archivist status                  the environment in short and every Brain
+archivist projects list | create NAME | adopt [NAME] | start NAME | stop NAME | remove NAME
+archivist users list PROJECT | add PROJECT NAME | set PROJECT USER | revoke PROJECT USER
+archivist proposals list PROJECT | approve PROJECT ID | reject PROJECT ID
+archivist key status PROJECT | set PROJECT | test PROJECT | remove PROJECT | model PROJECT [NAME]
+archivist places PROJECT          the places of a Brain by kind
+archivist items list PROJECT [--place NAME] [--page N] | show PROJECT ID | search PROJECT WORDS
+archivist capture note PROJECT | file PROJECT PATH | folder PROJECT PATH | url PROJECT ADDRESS
+archivist data PROJECT            where a Brain's data is, its size, its counts
+archivist backups list PROJECT | create PROJECT | verify PROJECT ID | restore PROJECT ID
+archivist serve                   one engine in the foreground, configured by ARCHIVIST_* variables
+archivist --version
+```
+
+`PROJECT` is the project's name or its slug (`Research` or `research`).
+
+Every command but `serve` and the panel takes `--json`: one JSON document on the output, for
+scripts.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | done |
+| 1 | it could not be done; one line on the error output says why |
+| 2 | the command was not understood, or the panel cannot open here |
+| 130 | stopped by Ctrl+C |
+
+`capture` uses 0 and 1 in its own way, said below.
+
+There is no option for the address: every engine the manager starts binds 127.0.0.1.
+
+## The panel
+
+`archivist` alone opens the control panel: see [panel.md](panel.md). In a pipe, in a file, or in
+a terminal smaller than 80 x 24, it prints one line that points to the plain commands and exits
+with code 2. The panel's library is loaded only when the panel opens.
+
+## status
+
+`archivist status`: the home, where the model comes from, then every Brain with its state,
+address, items, Inbox, proposals waiting, memory and pid. `archivist projects list` prints the
+same.
+
+## projects
+
+| Command | What it does | Options |
+|---|---|---|
+| `projects list` | every project with its state, address and counts | |
+| `projects create NAME` | creates a project: a Brain in its own folder, on its own port; starts it | `--no-start`: create without starting its engine |
+| `projects adopt [NAME]` | takes the single Brain found in the home as a project, where it is; nothing is moved or copied | `NAME`: the name to give it (default: My Brain); `--start`: start its engine now |
+| `projects start PROJECT` | starts a project's engine on its port: the same port, the same data | `--new-port`: take another free port, when its own is used by another program |
+| `projects stop PROJECT` | stops a project's engine, by its pid; the data stays | |
+| `projects remove PROJECT` | takes a stopped project off the list; its data folder is kept, untouched, and the command says where | |
+
+A Brain that is alive but does not answer in time (the engine answers nobody while it files a
+trusted user's proposal) is shown as « busy », never as stopped.
+
+## users
+
+A user is an MCP client: one agent, one token, one level.
+
+| Command | What it does | Options |
+|---|---|---|
+| `users list PROJECT` | the users of a Brain: id, level, trusted or not, calls, last seen | |
+| `users add PROJECT NAME` | creates a user; prints its token once, with the configuration block | `--level read`, `propose_items` (the default) or `propose_changes`; `--trusted`: its proposals are filed without waiting for approval |
+| `users set PROJECT USER` | changes a user's level or whether it is trusted | `--level …`; `--trusted`; `--untrusted` |
+| `users revoke PROJECT USER` | revokes a user: its token is refused at once; this cannot be undone | |
+
+`USER` is the user's name or id. The levels are described in [mcp.md](mcp.md).
+
+## proposals
+
+| Command | What it does | Options |
+|---|---|---|
+| `proposals list PROJECT` | what waits for approval: who proposes what, and why | `--all`: also what was applied, rejected or failed |
+| `proposals approve PROJECT ID` | approves a waiting proposal: the item is created, the archivist files it, the receipt is printed | |
+| `proposals reject PROJECT ID` | rejects a waiting proposal: nothing is created | |
+
+## key
+
+The model key of one Brain. See « The model » in [configuration.md](configuration.md).
+
+| Command | What it does |
+|---|---|
+| `key status PROJECT` | whether the archivist can file, and where its model comes from; never the key |
+| `key set PROJECT` | gives the Brain its model key, typed at a prompt that does not show it, or read from standard input when that is a pipe or a file (`archivist key set research < key-file`); the provider checks it before it is kept |
+| `key test PROJECT` | asks the provider whether the key this Brain uses is accepted |
+| `key remove PROJECT` | removes the key saved in the Brain; what agents propose then waits in the Inbox |
+| `key model PROJECT [NAME]` | shows or changes the model the archivist files with; without a name, the current one and the choices |
+
+`key set` never takes the key as an argument (an argument stays in the shell's history and in
+the list of processes) and never prints it; given one, it refuses without repeating it, with
+code 2.
+
+## places and items
+
+They only read.
+
+| Command | What it does | Options |
+|---|---|---|
+| `places PROJECT` | the places by kind (projects, areas, resources, archives, the Inbox), with their number of items | |
+| `items list PROJECT` | the items of one place, newest first | `--place NAME`: the place's name or id (default: the Inbox); `--page N`: the page, 25 items each |
+| `items show PROJECT ID` | one item in full: text, place, themes, links, origin, who proposed or captured it | |
+| `items search PROJECT WORDS…` | items found for some words, in the items and in the documents they were made from; by meaning too when the Brain has a model | |
+
+## capture
+
+Gives a Brain something to keep, as its owner: the archivist files it at once, with no approval,
+and the command says where it went or why it stays in the Inbox. See [capture.md](capture.md).
+
+| Command | What it does | Options |
+|---|---|---|
+| `capture note PROJECT` | a note; its text from standard input, or from `--text` | `--title T` (without it: the first line of the text); `--text TEXT` |
+| `capture file PROJECT PATH` | a file of this computer: the engine reads it, keeps a copy as the original, and the archivist files the item | |
+| `capture folder PROJECT PATH` | every file of a folder the engine can read, one after the other; counts first and asks before it takes anything | `--dry-run`: count what would be taken and what would not, take nothing; `--yes`: do not ask (needed when there is no terminal to ask in) |
+| `capture url PROJECT ADDRESS` | a web address (`http://` or `https://`): the engine fetches the page, the one call that leaves this computer, and the archivist files it; local and private addresses are refused | |
+
+```bash
+uv run archivist capture note research --title "Garden compost" --text "Compost needs air and water."
+uv run archivist capture note research < draft.txt
+uv run archivist capture file research ~/notes/sourdough.md
+uv run archivist capture folder research ~/notes --dry-run
+uv run archivist capture folder research ~/notes
+uv run archivist capture url research https://example.org/page
+```
+
+Exit codes of `capture`: 0 when the thing was added (filed, or waiting in the Inbox); 1 when it
+was not (refused, in one line on the error output; or already in the Brain, said on the output).
+For a folder: 0 when every readable file is in the Brain, 1 when a file was refused or the run
+was stopped. Ctrl+C stops a folder after the file under way; what was taken stays.
+
+## data and backups
+
+| Command | What it does | Options |
+|---|---|---|
+| `data PROJECT` | where a Brain's data is: the folder, the database and its size, the counts, the schema version | |
+| `backups list PROJECT` | the backups of a Brain, newest first | `--verify`: reopen and check each one now |
+| `backups create PROJECT` | makes a backup now and checks that it reads back | |
+| `backups verify PROJECT ID` | reopens one backup and checks it in full | `ID`: the backup's id, or `latest` |
+| `backups restore PROJECT ID` | replaces what a Brain holds by what a backup held | `ID` or `latest`; `--yes`: do not ask (needed when there is no terminal to ask in) |
+
+A restore asks first and says what is replaced. The engine checks the backup, then keeps a
+safety copy of the present content (a backup of kind `before-restore`, which can be restored in
+turn), and goes on running on the restored data.
+
+## serve
+
+`archivist serve` runs **one** engine in the foreground, configured by `ARCHIVIST_*` environment
+variables: what the bare `archivist` command did before the panel existed. It needs
+`ARCHIVIST_API_TOKEN`. See [engine-api.md](engine-api.md) and
+[configuration.md](configuration.md). `python -m archivist` does the same.
+
+## Without uv
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install .
+.venv/bin/archivist
+```
+
+This installs the same five direct dependencies at their exact versions, but the packages they
+pull in are not taken from the lock and not hash-checked.

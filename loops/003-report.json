@@ -1,0 +1,178 @@
+{
+  "schemaVersion": "loop0.report/1",
+  "projectId": "archivist",
+  "loopId": "loop-003",
+  "summary": "Archivist now has a manager. The command archivist opens a control panel in the terminal where one creates projects, each with its own Brain (one engine process, one data folder, one loopback port), and the users of each Brain, approves or rejects proposals, and sees what listens and what waits. The same actions exist as plain commands with --json. Engines outlive the panel. 286 tests pass offline on Python 3.12 and 3.13 (245 before). A first run from a fresh clone was made key by key in a real terminal, and the piloting session ran the commands itself, once with a real model. Tried in one terminal only (tmux on Linux under WSL). Brains are separate processes and folders, not isolated from each other: that is the next loop. The repository is still local, nothing is pushed.",
+  "delivered": [
+    "archivist/manager/ (registry, engines, client, core): projects under a manager home, one detached engine per Brain on the next free loopback port from 8765, an owner token made at each start and kept in a 0600 file, states running, busy, starting, stopped, failed read from the process and /health, adoption in place of a Brain that existed before. 22 tests.",
+    "Plain commands: archivist status; projects list, create, adopt, start, stop, remove; users list, add, set, revoke; proposals list, approve, reject; each with --json; archivist serve is the former single engine. 11 tests.",
+    "The panel (Textual 8.2.8, a dependency the engine never imports): Brains, Environment, and inside a Brain Overview, Archivist, MCP, Access, Journal, plus Proposals. Keyboard only, keys at the bottom, Escape goes back, one-line confirmations, dark and light theme. 6 pilot tests, one of them the whole path from an empty home to a revoked user.",
+    "Three read-only owner routes added to the engine for the panel: GET /brain/overview, GET /assistant/usage, GET /mcp/calls.",
+    "docs/manager-first-run.md: the README's quick start run from a fresh clone in a real terminal, key by key, with captures.",
+    "devlog/img/loop-003-*: nine screens of the real panel on two running engines, as SVG and PNG; tools/panel_screenshots.py takes them and refuses a capture that contains a token.",
+    "README starts with the panel; THIRD_PARTY_NOTICES.md lists Textual's eight packages and the sixteen of the MCP SDK group that were missing.",
+    "STATUS, BACKLOG, PRODUCT, ARCHITECTURE (a new diagram of the manager) and VISION updated; the devlog entry."
+  ],
+  "changedFiles": [
+    ".env.example",
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "README.md",
+    "THIRD_PARTY_NOTICES.md",
+    "archivist/__main__.py",
+    "archivist/api/brain_routes.py",
+    "archivist/api/mcp_routes.py",
+    "archivist/api/server.py",
+    "archivist/assistant/routes.py",
+    "archivist/manager/__init__.py",
+    "archivist/manager/__main__.py",
+    "archivist/manager/cli.py",
+    "archivist/manager/client.py",
+    "archivist/manager/core.py",
+    "archivist/manager/engines.py",
+    "archivist/manager/panel/__init__.py",
+    "archivist/manager/panel/app.py",
+    "archivist/manager/registry.py",
+    "archivist/mcp/server.py",
+    "docs/manager-first-run.md",
+    "pyproject.toml",
+    "tests/python/__init__.py",
+    "tests/python/manager_support.py",
+    "tests/python/test_imports.py",
+    "tests/python/test_manager.py",
+    "tests/python/test_manager_cli.py",
+    "tests/python/test_package_install.py",
+    "tests/python/test_panel.py",
+    "tools/panel_screenshots.py",
+    "uv.lock",
+    "devlog/img/loop-003-*.svg and .png (nine screens)",
+    "STATUS.md",
+    "BACKLOG.md",
+    "PRODUCT.md",
+    "ARCHITECTURE.md",
+    "VISION.md",
+    "devlog/index.html",
+    "devlog/loop-003.html",
+    "loops/003-mission.md",
+    "loops/003-report.json"
+  ],
+  "decisions": [
+    "Decided by the owner (2026-11-30): the terminal interface is a manager, local for now (a cloud machine set aside): one sees the environment, creates projects, a project has its Brain, a Brain its users; start simple. Recorded in VISION.md.",
+    "Approved by the owner (2026-11-30) on the presented plan: three layers (manager with no screen, plain commands, panel), the screen names of a mock-up the owner had reused (Overview, Archivist, MCP, Access, Journal, Brains).",
+    "One project is one Brain is one engine process; a « user » of a Brain is an MCP client of the engine (name, level, trusted). No accounts of people.",
+    "Textual, pinned exactly, is a dependency of the package and is imported only under archivist/manager/panel, inside a function.",
+    "The manager never opens a Brain's database; what the panel needs and no route gave became three small read-only routes.",
+    "The manager's home is the engine's former data home: manager/ and brains/ sit inside it, and a Brain from before is adopted where it is, stopped until the person starts it.",
+    "No option for the address: every engine binds 127.0.0.1.",
+    "« Remove » takes a project off the list and never deletes data; deleting from the manager is out of scope, as the mission said. The two warnings of the rendered mission about it are false alarms.",
+    "An engine is recognised by its pid and its start ticks in /proc, after the boot time reported under WSL moved between two commands.",
+    "A process that ended without being stopped from the manager is shown « stopped » with a note; « failed » is kept for a start that did not succeed.",
+    "Beyond the mission's list: projects adopt, users set, start --new-port.",
+    "The console script archivist now points at the manager; python -m archivist still starts one engine. One test assertion changed for that.",
+    "Changed by the piloting session after its own run: the model line of archivist status no longer says « no key » as if it spoke for running Brains.",
+    "The real-model run was made by the piloting session only, with the key read from the system's credential store, passed to the command that started the Brain, never shown or written; two test items written for the purpose.",
+    "Left to the owner: the dark theme by default, the names of the screens, the word « user », whether the manager should be able to delete a project's data."
+  ],
+  "tests": [
+    {
+      "command": "uv run python -m unittest discover -s tests/python -t . -v (Python 3.12.3, build agent)",
+      "result": "passed",
+      "notes": "Ran 286 tests in 317.724s, OK (skipped=1). 245 before, 41 new, none removed. One assertion changed: the console script is archivist.manager.cli:main."
+    },
+    {
+      "command": "The same suite on Python 3.13.15 (separate environment, build agent)",
+      "result": "passed",
+      "notes": "Ran 286 tests in 216.714s, OK (skipped=1)."
+    },
+    {
+      "command": "uv run python -m unittest discover -s tests/python -t . (Python 3.12.3, piloting session, no OPENAI_API_KEY)",
+      "result": "passed",
+      "notes": "Ran 286 tests in 326.119s, OK (skipped=1). The wording change of the status line was made while this run was under way; lint passed after it."
+    },
+    {
+      "command": "uv run ruff check archivist tests tools quality",
+      "result": "passed",
+      "notes": "All checks passed, also after the piloting session's change."
+    },
+    {
+      "command": "First run from a fresh clone in a real terminal (tmux 3.4, 100x30), stand-in model: archivist, a project, a user, an MCP call, approve, reject, revoke, close, reopen, stop",
+      "result": "passed",
+      "notes": "docs/manager-first-run.md. MCP answered 200 with 13 tools, then 401 after the revoke."
+    },
+    {
+      "command": "Plain commands by the piloting session on a scratch home: two projects, a user, a proposal over MCP, approve, revoke, stop",
+      "result": "passed",
+      "notes": "Ports 8765 and 8766 on 127.0.0.1; 200 then 401; both ports free and both token files gone after the stop; manager folders 0700, files 0600; bare archivist in a pipe prints one line."
+    },
+    {
+      "command": "A Brain created by the manager with a real model: a trusted user proposes two test items",
+      "result": "passed",
+      "notes": "Both filed, in 2.4 and 1.8 seconds, each in a new place. This run showed the misleading model line of status, since reworded."
+    },
+    {
+      "command": "The nine pictures of the panel, looked at one by one",
+      "result": "passed",
+      "notes": "No token in any; the token window is not captured."
+    },
+    {
+      "command": "git -C /path/to/second-brain-gd status --short; git rev-parse --short HEAD",
+      "result": "passed",
+      "notes": "Empty status, HEAD 49fdae7."
+    },
+    {
+      "command": "No engine left running; ~/.local/share/archivist untouched",
+      "result": "passed",
+      "notes": "No archivist.api.server process after the runs; the folder does not exist."
+    },
+    {
+      "command": "The panel in other terminals (Windows Terminal, macOS, SSH), with a screen reader, and the clipboard keys",
+      "result": "not_run",
+      "notes": "One emulator only."
+    },
+    {
+      "command": "The panel itself with a real model",
+      "result": "not_run",
+      "notes": "Only the plain commands were run with a real model."
+    },
+    {
+      "command": ".github/workflows/ci.yml",
+      "result": "not_run",
+      "notes": "No remote."
+    },
+    {
+      "command": "More than two Brains at once; a machine restart with Brains registered as running",
+      "result": "not_run",
+      "notes": "A dead process is detected as stopped with a note; a restart of the machine itself was not tried."
+    }
+  ],
+  "blockers": [],
+  "remainingWork": [
+    "Brains are not isolated from each other: same user, same files within reach; the owner token is in the engine's environment; each user's token is still written in clear in the Brain's folder for the stdio relay.",
+    "The engine answers nobody while it files a trusted client's proposal (from Loop 002); the panel then shows « busy ».",
+    "Try the panel in other terminals; the clipboard keys; a screen reader.",
+    "At 80 columns two keys of the Brains footer are cut; the new-user dialog's footer shows only Escape; a long name wraps a confirmation.",
+    "The panel refreshes through /health, which writes to the database; several busy Brains slow a refresh; quitting while a Brain starts waits up to 30 seconds.",
+    "The MCP tab shows the last fifty calls, in memory, lost at a restart: a durable record of calls is still missing.",
+    "The theme is not remembered; --new-port and « trusted at creation » are not in the panel; a key cannot be saved for one Brain from the panel.",
+    "Deleting a project's data from the manager does not exist.",
+    "archivist serve on a folder the manager also serves is only warned about.",
+    "The PNG pictures need a local browser binary; only the SVG export is reproducible from the repository.",
+    "The archivist's receipts show in French in the panel, as the engine writes them.",
+    "Everything left from Loop 002: search at size, duplicates by content, contradictions, the CI never run, a real Brain of the desktop app never opened.",
+    "The owner's: the licence, the names, joining the repository to GitHub (the work exists on one disk)."
+  ],
+  "recommendedNextSteps": [
+    "Loop 004: isolation and hardening, starting with the model call off the event loop, then what keeps one Brain apart from another.",
+    "Join the repository to GitHub so that the work no longer depends on one disk and the CI runs.",
+    "Try the panel in the owner's own terminal and collect what feels wrong.",
+    "Then a deployment on one machine, with the owner's go for the cost."
+  ],
+  "reportedAt": "2026-12-01T02:07:00Z",
+  "submittedBy": "Claude Code (Claude Fable 5.2), piloting session loop0, with a build agent",
+  "cost": {
+    "durationSeconds": null,
+    "inputTokens": null,
+    "outputTokens": null,
+    "usd": null
+  }
+}

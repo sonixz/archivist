@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 005 · Capture, filed by the archivist · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--soft); font-size: 0.9rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 005 · 2026-12-01</p>
+<h1>Capture, filed by the archivist</h1>
+<p class="meta">A note, a file, a folder, a web address.</p>
+
+<h2>What started it</h2>
+<p>On 2026-11-30 the owner stated the goal of Archivist: an archivist that receives things and files them by
+PARA and CODE.</p>
+<p>Until this loop a Brain filled only through what agents proposed. Now its owner gives it things directly, and
+sees at once what the archivist did with them.</p>
+
+<h2>What one sees</h2>
+<figure>
+<img src="img/loop-005-capture-choice.png" alt="The capture dialog over a Brain: four choices, a note, a file, a folder, a web address, each with one line saying what the engine does with it.">
+<figcaption>One key, <code>a</code>, on Overview and Library: four things one can give a Brain.</figcaption>
+</figure>
+<figure>
+<img src="img/loop-005-result-note.png" alt="The result of a capture: a note titled Garden compost, filed in Projects, Garden, with its theme, the archivist's sentence, and the journal line: created by you (owner), filed by the archivist.">
+<figcaption>The moment after: where it went, the archivist's own words, and who the journal names. Enter opens the
+item in the Library. (Stand-in model: its sentence is the engine's French one.)</figcaption>
+</figure>
+<figure>
+<img src="img/loop-005-folder-count.png" alt="A folder is counted before anything is taken: 4 files would be taken, 1 would not (a type the engine does not read), each file is two model calls, then the question: take 4 files into Research?">
+<figcaption>A folder never starts by itself: the count, what is left out and why, then a question.</figcaption>
+</figure>
+<figure>
+<img src="img/loop-005-result-no-model.png" alt="The result of a capture in a Brain with no model: the note is in the Inbox, with a line saying it will be filed as soon as a key is saved.">
+<figcaption>With no model nothing is lost: the capture waits in the Inbox and is filed when a key arrives.</figcaption>
+</figure>
+
+<p>Twenty-one screens are in <code>devlog/img/</code>, taken from the real panel on running engines.</p>
+
+<h2>The same as commands, with the real model</h2>
+<pre>$ archivist capture note "Capture check" --title "Rye bread hydration" --text "A rye loaf at 80 percent …"
+Filed: « Rye bread hydration » in Resources › Bread baking (a new place) · themes: bread-baking
+Receipt: A note on shaping and proofing an 80 percent hydration rye loaf, filed in Resources › Bread baking. New place created.
+Journal: created by owner; filed by the archivist
+
+$ archivist capture file "Capture check" sourdough.md
+Filed: « Sourdough Starter Schedule » in Resources › Bread baking · themes: sourdough, baking, bread-baking
+Receipt: A reference on sourdough starter care and loaf proportions, filed in Resources › Bread baking, linked to 1 item.
+
+$ archivist capture file "Capture check" sourdough.md
+Already in this Brain: « Sourdough Starter Schedule », in Resources › Bread baking. … nothing was added.
+
+$ archivist capture url "Capture check" http://127.0.0.1:9/
+archivist: http://127.0.0.1:9/ was not taken: the engine fetches public addresses only …
+
+$ archivist capture folder "Capture check" folder --yes
+[1/2] git-bisect.txt: Filed: « Git Bisect » in Resources › Git (a new place) · themes: git, debugging
+[2/2] tomatoes.md: Filed: « Tomato Pruning » in Resources › Gardening (a new place) · themes: gardening, tomatoes
+2 of 2 files taken (2 filed, 0 in the Inbox) · 1 refused.
+  not taken: blob.bin: a type the engine does not read (.bin)</pre>
+<p class="note">From the piloting session's run on a throwaway Brain. A note took 3 seconds, a file 7, a page 4.5.
+The one outside address fetched was <code>https://example.com/</code>.</p>
+
+<h2>What was checked</h2>
+<div class="wrap"><table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>The whole suite, offline, no key</td><td>376 tests, 1 skipped (Tesseract), Python 3.12.3 and 3.13.15; 328 before</td></tr>
+<tr><td>Each intake route of the engine, by hand</td><td>what it returns, files, refuses and writes: the table at the top of <code>docs/manager-loop-005-run.md</code></td></tr>
+<tr><td>A capture with no model</td><td>stays in the Inbox; filed within three seconds of the real key being saved, no restart</td></tr>
+<tr><td>The same file twice</td><td>said to be already there, nothing added</td></tr>
+<tr><td>A local web address</td><td>refused in one line, no item</td></tr>
+<tr><td>A folder</td><td>count, question, one line per file, the refused one named; a stop keeps what was taken (tests)</td></tr>
+<tr><td>The journal</td><td>« created » by owner, then « filed » by the archivist</td></tr>
+<tr><td>80 columns</td><td>the dialog and the result are readable, their keys listed</td></tr>
+</table></div>
+
+<h2>What is not done</h2>
+<ul>
+<li>A file's item holds the model's summary, not the file's text. The whole text is searchable and the original is
+kept byte for byte, but the mission asked for the text: partly met.</li>
+<li>The same typed note twice is two items: the engine compares files and pages, not notes.</li>
+<li>The capture dialog of the panel met the stand-in model only; the commands met the real one.</li>
+<li>The engine checks the first host of a web address only: a redirect to a local address is followed. A path
+given to capture is read wherever the user can read. Both are on the hardening list.</li>
+<li>PDF, DOCX and pictures were not given through the manager; no large file, no folder of hundreds, no estimate
+of a folder's cost.</li>
+<li>One terminal was tried (tmux on Linux under WSL).</li>
+</ul>
+
+<h2>Next</h2>
+<p>Isolation and hardening, mandatory before any exposure on a network. Then the conversation with the archivist
+(distil, express). The owner decides.</p>
+</main>
+</body>
+</html>

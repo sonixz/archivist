@@ -1,0 +1,363 @@
+# Status · Archivist
+
+Where the project stands, verified. Last update: 2026-12-01, end of Loop 006.
+
+## In one paragraph
+
+The knowledge engine of Second Brain GD stands alone in this repository, with a manager in the
+terminal: `archivist` opens a control panel where one creates projects, each with its own Brain,
+and the users of each Brain. Since Loop 004 a Brain can be used from the panel alone: one gives it
+its model key there, walks through what it holds (places by PARA kind, items, Inbox, search) and
+sees its data and backups. Since Loop 005 the owner fills a Brain without an agent: a note, a file,
+a folder or a web address given in the panel (`a`) or by `archivist capture`, filed by the
+archivist. The same actions exist as plain commands. 398 tests pass offline on
+Python 3.12 and 3.13. Since Loop 006 the files are ready to be read by a stranger (a short README,
+reference documents, a security page, a front page); the repository itself is still private. It is local only and not safe to expose on a network. The repository is on
+GitHub, private, since 2026-11-30 (`sonixz/archivist`).
+
+## Loop 006 (2026-12-01): ready to be public
+
+The owner asked to prepare the repository for being made public and for a front page that can be
+published as a site; chose to have their quoted words removed and to start the public repository
+from a new history; chose GitHub's static pages as the host of the front page *(owner,
+2026-12-01)*. Nothing was opened or published by this loop.
+
+- **The cleaning**: the owner's quoted words became decisions in plain English in STATUS,
+  BACKLOG, VISION, the devlog and the missions and reports of Loops 001 to 005; paths of the
+  build machine, the ids of private notes, a cloud vendor's name and what concerns work outside
+  this repository were removed or generalised. Wording only: no result, number or decision
+  changed (`loops/README.md` says so). Three lines of VISION were reworded: the owner should
+  read them.
+- **A check that keeps them out**: `tools/check_public.py`, run by the default test command,
+  fails on a path of the build machine, a key-shaped string, a few words and quoted French
+  speech, with a short allow-list.
+- **A README for a first visit**, 160 lines (458 before); the reference moved to `docs/`:
+  commands, panel, configuration, the engine's API, the MCP tools, capture, with an index.
+- **SECURITY.md**, a fuller **CONTRIBUTING.md**, and `docs/going-public.md`: the description and
+  topics for GitHub and the steps of the day of opening.
+- **A front page**, `index.html` at the root: what Archivist is, four steps, a real run with a
+  real model, four real screens, what it does and does not do yet, how to start it. Light and
+  dark, no script, no outside font. Looked at in a browser at 390 and 1280 pixels, in both.
+- **One picture redacted**: the Environment screen of Loop 003 showed two paths of the build
+  machine; they were replaced by a placeholder in the SVG and the PNG was drawn again.
+- **Tests**: 398 run, 397 pass, 1 skipped (Tesseract), on Python 3.12.3 by the build agent; 22
+  are new, all about what may be public and about links. The piloting session ran the new test
+  file and read the CI on GitHub for both Python versions.
+
+### Found in this loop
+
+- The history still holds everything that was cleaned: the present repository must never be
+  made public itself. The public one starts from one commit (`docs/going-public.md`).
+- Not checked: `git clone` from the public address and `archivist key set` as the README writes
+  them (the repository is private; the key command calls the provider); the GitHub settings
+  steps of the checklist, written from memory; the front page served by GitHub (only from the
+  file system); a screen reader.
+- The README's picture shows the stand-in model's French sentence.
+- LOOP.md, written by the tool that renders the missions, still asks a loop to quote the owner;
+  CLAUDE.md states the rule of this repository: decisions, not words.
+
+## Loop 005 (2026-12-01): capture, filed by the archivist
+
+The owner stated the goal on 2026-11-30: an archivist that receives things and files them by
+PARA and CODE. On 2026-12-01 the owner agreed to capture first, then isolation.
+
+- **One key, `a`**, on Overview and Library of a Brain: a note typed there, a file by its path,
+  a folder, a web address. The window that follows says what the archivist did: the place (and
+  whether it is new), the themes, the receipt, or why the thing stays in the Inbox. Enter opens
+  the item in the Library.
+- **A folder never starts by itself**: the count first, with what would not be taken and why,
+  then a question; one line per file; `x` (or Ctrl+C for the command) stops after the file under
+  way and keeps what was taken.
+- **The same as commands**: `archivist capture note|file|folder|url`, with `--json`,
+  `--dry-run` and `--yes` for a folder; exit code 0 when the thing was added, 1 when it was
+  refused, already there, or when a folder left a file out.
+- **How it works**: the manager calls the engine's intake route (`/brain/notes`,
+  `/sources/file`, `/sources/url`), then asks the archivist to file the item
+  (`/assistant/classify`). A folder is walked by the manager, file by file. The engine's vault
+  import (`/brain/import`) is not used: it goes around the archivist.
+- **Two changes in the engine**: the three intake routes take `capture`, which writes a journal
+  line « created » by `owner` (nothing named an author before); what the owner captured with no
+  model is filed when a key is saved, like what agents proposed (before, it would have stayed in
+  the Inbox for good).
+- **Search** in the manager now also finds an item by the words of its document, and an item
+  says where its original is kept.
+- **What each intake route really does** was tried by hand and is written at the top of
+  `docs/manager-loop-005-run.md`.
+- **Real run by the piloting session, real model, by the commands** (2026-12-01): a note
+  captured with no key stayed in the Inbox and was filed within three seconds of the key being
+  saved; a note was filed in 3 s in a new place, a Markdown file in 7 s in the same place and
+  linked to it, the same file again was said to be already there, `https://example.com/` was
+  fetched and filed in 4.5 s, a local address was refused, a folder of three gave two items and
+  one refusal (`.bin`). The key was removed and no file of the home held anything shaped like a
+  key.
+- **Tests**: 376 run, 375 pass, 1 skipped (Tesseract), on Python 3.12.3 and 3.13.15; 48 are new.
+
+### Found in this loop
+
+- **A file's item holds a summary, not the file's text.** The engine has the model summarise a
+  document (the first 600 characters without a model); the whole text is indexed for search and
+  the original is kept byte for byte. The mission asked for « an item whose text is the file's »:
+  that is partly met, and said.
+- Not fixed: a note is never compared with another: the same note twice is two items. Files and
+  pages are compared by the text read.
+- Not fixed, for the hardening loop: the engine checks the first host of a web address only; a
+  redirect to a local address is followed (tried by hand on a local port).
+- Not fixed, for the hardening loop: a path given to capture is read with the user's rights; any
+  file of the machine can be taken into a Brain.
+- Not fixed: filing a very long note of repeated words is slow (109 s for 150,000 characters with
+  the stand-in), in the full-text search for related items. Agents' proposals meet it too.
+- Not fixed: a plain-text page gets the host as its title; the stand-in model's receipts are the
+  engine's French sentences.
+- Not checked: the panel's capture dialog with the real model (the commands were); PDF, DOCX and
+  pictures through the manager; a large file; a folder of hundreds; a desktop clipboard; another
+  terminal than tmux under WSL; the cost of a folder (the engine gives no estimate: the count
+  says two model calls per file).
+
+## Loop 004 (2026-11-30): a Brain one can use from the panel
+
+On 2026-11-30 the owner tried the panel on a first Brain: it started, the panel said little more
+than that, and the Brain had no model key. The owner judged the panel a good start and asked for
+Loop 004.
+
+- **The model key of a Brain**, in the Archivist tab (`k`) or by `archivist key set`: typed
+  masked or read from standard input, never an argument; the provider checks it before it is
+  kept; it is shown by nothing afterwards (tests search the screens, the outputs, the pictures and
+  every file the manager writes). What waited in the Inbox for a model is then filed.
+- **A Library tab**, read only: the places grouped by kind (Inbox, Projects, Areas, Resources,
+  Archives) with their counts, the items of a place by pages of 25, one item in full (text,
+  place, themes, links, who proposed it), related items, the Inbox with the archivist's question,
+  search by words and by meaning when a model is there.
+- **A Data tab**: the data folder, the database and its size, the schema version, the counts,
+  the backups; make one, check one, restore one after a question that says what is replaced.
+- **A new Brain says what to do next**: give it a key, create a user, connect the agent.
+- **The same as commands** with `--json`: `key`, `places`, `items`, `data`, `backups`.
+- **Loop 003's small faults**: every screen has `?` for all its keys (the footer at 80 columns),
+  « trusted » is chosen when the user is created, the theme is remembered.
+- **Three read-only routes** added to the engine: `/brain/places`, `/brain/items`,
+  `/brain/items/{id}/history`.
+- **Real run by the piloting session, real provider, by the commands**: a Brain without a key
+  kept an approved item in the Inbox; a wrong key was refused by the provider (401) and nothing
+  was saved; the real key was accepted, the waiting item was filed within three seconds without a
+  restart, a second item was filed in a new place; a backup was made and read back; the key was
+  removed and no file of the home held anything shaped like a key.
+- **Tests**: 328 run, 327 pass, 1 skipped (Tesseract), on Python 3.12.3 and 3.13.15; 42 are new.
+  Three expectations of one panel test follow the new behaviour.
+  One new panel test failed once in the piloting session's run, on timing; it now waits for the
+  bottom line and the suite passed again in full.
+
+### Found in this loop
+
+- Fixed: a request body that the engine refuses is answered with a list that repeats the body; a
+  too-short key would have shown in the error. The manager checks the length first and drops such
+  details. Any later route that carries a secret needs the same care.
+- Not fixed: the key is « tested before it is kept » only against a refusal (401, 403); if the
+  provider cannot be reached, the engine keeps the key and the panel says the check could not
+  confirm it.
+- Not fixed: the first card of the Brains screen says « can file » as soon as one running Brain
+  can.
+- Not fixed: the pages of the first-run guide are hidden from counts and lists but can come up in
+  search and in related items; a backup's « notes » count includes them.
+- Not fixed: the engine makes a backup when a client opens a session even with backups off.
+- Not checked: the key dialog of the panel with the real provider (the commands were; the panel
+  ran against a local stand-in of the provider); other terminals than tmux on Linux; restore of
+  a large Brain or of one with original files; the layout of long paths at 80 columns.
+
+## Loop 003 (2026-11-30): the manager, a control panel in the terminal
+
+The owner asked on 2026-11-30 for a local control panel in the terminal: one sees the virtual
+environment, creates projects, each project gets a Brain, each Brain its users; start simple.
+
+- **Three layers.** A manager with no screen (`archivist/manager/`): the list of projects, one
+  detached engine per Brain, its port, its owner token, its state. Plain commands on top of it
+  (`archivist status`, `projects`, `users`, `proposals`, each with `--json`). The panel on top of
+  the same manager, built with Textual, which the engine never imports (two tests prove it).
+- **One project, one Brain, one engine.** Creating a project makes a folder under the manager's
+  home, takes the next free loopback port from 8765 and starts the engine in seconds. Engines
+  keep running when the panel closes and are found again, on the same ports, when it reopens.
+  Stopping one frees its port and keeps its data.
+- **Users of a Brain** are the engine's MCP clients: a name, a level, trusted or not. The token is
+  shown once, with the configuration block to paste into an agent. Revoking refuses it at once
+  (200 then 401 in the run).
+- **Proposals** show without a restart; approving files the item and shows the receipt;
+  rejecting leaves no item.
+- **The screens**: Brains (the home, with four cards: system, ports, archivist, waiting for you),
+  Environment (Python, virtual environment, version, home, model key, ports), and inside a Brain
+  the tabs Overview, Archivist, MCP, Access and Journal. Keyboard only, the keys at the bottom of
+  every screen, Escape goes back. Pictures of the real panel are in `devlog/img/`.
+- **The owner token** of each engine is made at each start, kept in a file only the user can read,
+  removed at the stop, and shown by no screen, command, log or picture (tests search for it).
+- **Every engine binds 127.0.0.1**: there is no option for the address, and a hostile
+  `ARCHIVIST_HOST` is ignored (tested by reading the listening sockets).
+- **A Brain from before the manager** is adopted where it is: every file was hashed before and
+  after.
+- **A busy engine shows « busy », not « stopped »**, and the panel keeps answering keys.
+- **Three read-only routes** were added to the engine for the panel: `/brain/overview`,
+  `/assistant/usage` and `/mcp/calls`.
+- **Real use**: a first run from a fresh clone in a real terminal, key by key
+  (`docs/manager-first-run.md`, tmux, 100x30); the plain commands by the piloting session on
+  two Brains; and one Brain started by the manager with a real model, where a trusted user's two
+  items were filed in 2.4 and 1.8 seconds.
+- **Tests**: 286 run, 285 pass, 1 skipped (Tesseract), on Python 3.12.3 and 3.13.15; 41 are new.
+  One assertion changed: the console script is now the manager's.
+
+### Found in this loop
+
+- Fixed: under WSL the system's boot time moved 33 seconds between two commands, and a running
+  Brain was called stopped; an engine is now recognised by its start ticks in `/proc`.
+- Fixed by the piloting session: `archivist status` said « no key » when the shell had none,
+  though a running Brain had been started with one; the line now says what it knows.
+- Not fixed: at 80 columns two keys of the Brains footer are cut (they still work).
+- Not fixed: the owner token sits in the engine's environment, readable by the same user in
+  `/proc`; the engine still writes each user's token in clear in the Brain's folder for the stdio
+  relay (readable by the user only).
+- Not fixed: each refresh of the panel (every two seconds) calls `/health`, which writes to the
+  database; quitting while a Brain starts waits for that start (up to 30 seconds).
+- Not checked: any terminal other than tmux on Linux under WSL (no Windows or macOS terminal, no
+  SSH, no screen reader); the clipboard keys; the panel with a real model (the commands were).
+
+## Loop 002 (2026-11-30): end to end
+
+The owner said on 2026-11-30 to go on with this loop, and gave the order of what follows:
+isolation, then a deployment on a cloud machine.
+
+- **Real coding agents** (`docs/agents-trial.md`): Claude Code proposed a piece of knowledge over
+  MCP and read its receipt; after a restart, a second Claude Code session and Codex, each with a
+  read token, found it by search. A read-level client does not even see the proposing tool. The
+  journal names the proposing client as the author.
+- **The official MCP SDK** drives the engine over HTTP and through the stdio relay
+  (`tools/mcp_client_trial.py`); the server needed no change.
+- **The archivist's rules, tried on purpose**, and what was wrong is fixed, each with a test:
+  an item proposed again under its first title after the archivist renamed it was accepted; two
+  pending proposals with the same title both became items once approved; a change that changed
+  nothing was answered as done; an item proposed by an agent did not show where it came from;
+  an item proposed over MCP waited thirty seconds before search by meaning could find it; two
+  refusals named the desktop app as the remedy.
+- **Nothing waits in the Inbox for ever**: what was left there for lack of a model is filed when
+  one arrives, at the start and when a key is saved, twenty-five items at a time.
+- **Quality of the filing** (`quality/results.md`), 26 cases with the real model: the right kind
+  of place and an acceptable place for 24 of 24, the expected links for 6 of 10, both vague items
+  kept in the Inbox, both typed items typed. About half a cent per item by the engine's own price
+  table.
+- **A Brain of a real size** (`docs/scale.md`), synthetic items and fake vectors: at 10,000 items
+  the engine starts in 2.5 seconds, holds 76 MB at rest and 87 MB at the peak, answers a search in
+  64 to 82 ms and a proposal in 328 ms (medians). With real vectors, twenty-four times longer, a
+  search at 10,000 items would take about 440 ms for its vector part alone: measured apart, not
+  end to end.
+- **A stop in the middle of a filing** (`docs/stop-and-restart.md`): nothing lost, nothing
+  applied twice, nothing stuck; what was approved and not yet filed is filed at the next start.
+- **Tests**: 245 run, 244 pass, 1 skipped (Tesseract), on Python 3.12.3 and 3.13.15; 36 are new.
+
+### Found and not fixed
+
+- **The engine answers nobody while it files a trusted client's proposal**: the model call is
+  made on the server's event loop. `/health` waited up to 3.9 seconds in the trial.
+- **A write transaction stays open during the model call**: with a slow model and a client that
+  proposes without pause, a « database is locked » is possible. Not observed.
+- **Related ideas cost the square of the size**: computing them for a new Brain of 10,000 items
+  took fourteen minutes.
+- **A client's first proposal copies the whole database** as a restore point, even with automatic
+  backups off: the data folder is twice the database.
+- **The same content under another title is filed twice**; two items that contradict each other
+  are both filed, with no flag. Product questions, not decided.
+- The archivist's own filing has no author in the journal.
+
+## Loop 001 (2026-11-30): the engine stands alone
+
+The owner asked on 2026-11-30 to create the whole repository locally and join it to GitHub later,
+and let the session go on at its own pace.
+
+- **Extracted** from `second-brain-gd` at `49fdae7`, which was read and never written: 51 Python
+  files and the twenty migrations were copied unchanged, then split, then renamed, with a commit
+  at each step. The package `archivist` is 9,860 lines of Python.
+- **Left in the desktop app**: the installer, the voice, the agent room, the browser extension,
+  the chat, missions, the engine as a client of other MCP servers, billing, the showcase, the PDF
+  printed by a browser, voice memos, the capture bookmarklet.
+- **A start command**, `archivist`, configured by `ARCHIVIST_*` environment variables (the
+  source's `SBGD_*` names are still read). A missing or invalid value stops the start with one
+  line naming the variable. Only a loopback address is accepted.
+- **Tests**: 209 run, 208 pass, 1 is skipped (Tesseract is not installed on the machine that ran
+  them). The source had 356: 135 were not copied and 45 left after the split, each because what
+  it tests stayed in the desktop app; 176 came over; 33 are new.
+- **New tests the source lacked**: the MCP endpoint over HTTP against a really started process
+  (a valid token, a wrong one, a revoked one, each level, a proposal approved and filed, a trusted
+  client, no model key, a restart, a peer that is not local), the configuration, the checksums of
+  the twenty migrations, the package installed into a fresh environment, and a walk of every
+  import that fails if a part left behind comes back.
+- **First run by hand**, twice: from a fresh clone with the README's commands
+  (`docs/first-run-transcript.md`), and once more by the piloting session in a temporary data
+  folder. A proposal sent over MCP waited for the owner, survived a restart, and a revoked token
+  was refused at once.
+- **Memory**: about 50 MB of resident memory at rest on a new Brain, 50 to 60 MB after the calls
+  of the first run.
+- **Fixed on the way**: a stop by SIGTERM skipped the cleanup and left the service recorded as
+  running; the relay's copy of a client's token could be read by other accounts of the machine.
+
+## A first measure with a real model (2026-11-30, after Loop 001)
+
+The owner allowed on 2026-11-30 the use of the desktop app's model key for tests. The key was read
+from the system's credential store, passed to the engine's process only, never shown and never
+written. Twelve test items written for the purpose (notes, a decision, a recipe, meeting notes, a
+task, a correction; English and French; from 150 to 5,400 characters) were proposed over MCP by a
+trusted client, on a new Brain.
+
+- **All twelve were filed**, in 1.5 to 2.5 seconds each, into seven places the archivist made
+  (four items in one, three in another). None stayed in the Inbox.
+- **One model call per item**, as designed: 1,204 tokens in on average (884 to 2,202) and 182
+  out, with the default model of the filing.
+- **About 0.4 cent per item** by the engine's own estimate (0.051 USD for the twelve). That
+  estimate uses a price table inside the code, which was not compared with the provider's
+  invoice. The vectors (seventeen were computed) are not counted in it.
+- **Memory**: 52 MB of resident memory at the start, 57 MB at the end, which was also the peak.
+- **Search by meaning works across languages**: a question in French found the right item.
+- **Receipts follow the item's language**: English items got English receipts, though the prompt
+  is French. Places do not: one place named in French holds English items.
+- **The archivist rewrites titles**: nine of the twelve were changed. A duplicate is refused by
+  its title, so an item proposed again under its first title may not be seen as a duplicate once
+  the archivist renamed it. Not tried yet.
+- A duplicate title was refused with a receipt that names the existing item.
+
+Not measured: a Brain of a real size, the cost on the provider's invoice, the cost of the vectors.
+
+## The CI on GitHub (read for the first time on 2026-12-01)
+
+Every run had failed since the first push. Four tests were at fault, none of them a fault of the
+engine: a test took a killed engine's port before the system had freed it (since Loop 003); two
+panel tests read the screen at a moment a slow machine does not give; and one real small fault,
+the manager's search showing a place as « Articles » or « Resources › Articles » depending on how
+the item was found, now one form. Since commit `8d06afc` the workflow passes on Python 3.12 and
+3.13. The dependency updates opened by Dependabot were not looked at.
+
+## Not checked
+
+- A real Brain made by the desktop app: only a database built from the source's schema was
+  opened.
+- A Brain with real vectors at 1,000 items or more, end to end; more than 10,000 items; several
+  clients at once.
+- The key routes over HTTP; the Tesseract path of OCR; a stop by SIGKILL or a power cut.
+- Coding agents other than Claude Code and Codex, and those two in their interactive mode.
+- The engine's price table against the provider's invoice.
+
+## Known and kept as found
+
+- The archivist's prompt and several receipts are in French; a receipt can name a place in one
+  language while the item shows it in another.
+- Messages still speak of « the app » (the refusal of a token, the receipt of a waiting
+  proposal), and the MCP server calls itself `second-brain`.
+- The starter notes of a new Brain describe the desktop app.
+- `GET /health` writes to the database at each call.
+- The first write of an MCP client after six hours starts a full backup in the background.
+
+## Open for the owner
+
+1. The licence: MIT, confirmed by the owner on 2026-12-01. The copyright line stays to confirm.
+2. The name of the Python package (`archivist`) and of the variables (`ARCHIVIST_*`).
+3. When the repository is joined to GitHub, and whether it is public from the first day.
+4. The same content under another title, and contradictions: should the archivist refuse, flag,
+   or link?
+5. The language of the archivist, and of the places it names.
+6. Which part left in the desktop app comes back first.
+7. The panel: the dark theme by default, the names of the screens (« Library », « Data »), « user »
+   for an MCP client, the order of the tabs (Library is sixth to keep the earlier keys), whether
+   removing a project should also be able to delete its data (today it never does).
+8. The order of what comes next: capture from the panel first (proposed), or isolation and
+   hardening first (the owner's earlier order).
