@@ -1,0 +1,140 @@
+{
+ "schemaVersion": "loop0.report/1",
+ "projectId": "archivist",
+ "loopId": "loop-007",
+ "summary": "A Brain's model calls now have a view: the panel's Costs tab (key 8) and `archivist costs` show an estimate for a day, a week or a month, by kind of use and by model, with the average per item filed and a monthly ceiling that warns at 80 and 100 percent and blocks nothing. Every model call is counted, vectors included, and the model chosen for filing also summarises captured files and pages. The capture dialog shows the folder one is in. 440 tests (398 before). A real run with a real key filed a note, a PDF, a DOCX, a picture and a web page for an estimated $0.031; the estimates agree with the tokens and the price table recomputed by hand. One criterion is partly met: pictures and vectors keep their own fixed models, shown as their own lines. Not done: the estimate was never compared with the provider's invoice; the tab itself was driven in a terminal with a stand-in model only (not_run with the real provider); the pictures' past days are written by the screenshot tool.",
+ "delivered": [
+  "Engine: a usage event for every model call that gets an answer, vectors included (items, passages of documents, the words searched), with the vector model in the price table; GET /assistant/costs over a range of days (total, by kind, by model, per day, items filed, calls with no price, the month); PUT /assistant/costs/ceiling. No migration.",
+  "Engine: the summary of a captured file or page uses the model chosen for filing, with the same fallback; the summary of a scanned PDF read again records its call.",
+  "Manager: costs and ceiling in the core and the client; `archivist costs PROJECT [--days N] [--json]`, `archivist costs ceiling PROJECT [AMOUNT|none]`; `archivist status` names a Brain near or over its ceiling.",
+  "Panel: the Costs tab (key 8; w changes the range, g sets the ceiling), readable at 80 columns; the month's estimate on the Brains screen.",
+  "Capture dialog: a line with the folder one is in above the path field; relative paths and ~ made whole by the manager before they reach the engine; a long folder shortened in its middle.",
+  "A PDF, a DOCX and a picture through `archivist capture file`, with the stand-in (build agent) and with the real model (piloting session).",
+  "42 new tests; docs/manager-loop-007-run.md (a run in a real terminal, 44 commands, 15 screens); docs for commands, panel, capture, model key, engine API; 56 pictures.",
+  "STATUS, BACKLOG, PRODUCT, ARCHITECTURE, the devlog entry."
+ ],
+ "changedFiles": [
+  "ARCHITECTURE.md",
+  "BACKLOG.md",
+  "CLAUDE.md",
+  "PRODUCT.md",
+  "README.md",
+  "STATUS.md",
+  "archivist/assistant/core.py",
+  "archivist/assistant/llm.py",
+  "archivist/assistant/routes.py",
+  "archivist/assistant/usage.py",
+  "archivist/brain/archivist.py",
+  "archivist/brain/meaning.py",
+  "archivist/manager/cli.py",
+  "archivist/manager/client.py",
+  "archivist/manager/core.py",
+  "archivist/manager/panel/app.py",
+  "archivist/sources/core.py",
+  "devlog/index.html",
+  "devlog/loop-007.html",
+  "docs/README.md",
+  "docs/capture.md",
+  "docs/commands.md",
+  "docs/engine-api.md",
+  "docs/manager-loop-007-run.md",
+  "docs/model-key.md",
+  "docs/panel.md",
+  "loops/007-report.json",
+  "tests/python/manager_support.py",
+  "tests/python/test_costs.py",
+  "tests/python/test_manager.py",
+  "tests/python/test_manager_cli_capture.py",
+  "tests/python/test_manager_costs.py",
+  "tests/python/test_panel.py",
+  "tests/python/test_panel_brain.py",
+  "tests/python/test_panel_capture.py",
+  "tests/python/test_panel_costs.py",
+  "tools/archivist_priced.py",
+  "tools/engine_priced.py",
+  "tools/panel_screenshots.py",
+  "devlog/img/loop-007-*.png and .svg (56 files)"
+ ],
+ "decisions": [
+  "Said by the owner (2026-12-01): the costs view comes first.",
+  "Said by the owner (2026-12-01): when a model is chosen, that model must be the one used.",
+  "Said by the owner (2026-12-01): the path prompt of the capture dialog shows the real folder one works in.",
+  "Said by the owner (2026-12-01): after this, a conversation with the archivist in the terminal; then isolation and hardening; then Second Brain GD on this engine.",
+  "The ceiling warns and blocks nothing (the mission's choice; a blocking ceiling is in the backlog for the owner).",
+  "Pictures and vectors keep their fixed models, shown as their own lines and said in one sentence: a filing model cannot make vectors, and the picture model was not made a choice in this loop.",
+  "The folder is shown above the field, not as its starting value, so a whole path can be pasted as is (build agent's choice; the owner has not tried it yet).",
+  "Amounts are summed as whole millionths of a dollar so that the parts equal the total.",
+  "A usage event is written after the model's answer, never before, after a fault found by the suite."
+ ],
+ "tests": [
+  {
+   "command": "uv run python -m unittest discover -s tests/python -t . (Python 3.12.3, build agent, on the tree of its last commit)",
+   "result": "passed",
+   "notes": "Ran 440 tests in 733.328s, OK (skipped=1). 398 before, 42 new."
+  },
+  {
+   "command": "The same, piloting session, Python 3.13, while its real-model run used the machine",
+   "result": "failed",
+   "notes": "Ran 435 tests, failures=2, errors=1: a class set-up whose `projects create` printed nothing, and two tests comparing times or a rewind. The three groups alone: Ran 39 tests, OK."
+  },
+  {
+   "command": "The same, piloting session, Python 3.13, with nothing else running",
+   "result": "passed",
+   "notes": "Ran 440 tests in 711.062s, OK (skipped=1)."
+  },
+  {
+   "command": "uv run ruff check .",
+   "result": "passed",
+   "notes": "All checks passed."
+  },
+  {
+   "command": "python3 tools/check_public.py",
+   "result": "passed",
+   "notes": "Nothing found in 383 file(s)."
+  },
+  {
+   "command": "Real model, commands typed as a user would (piloting session, 2026-12-02): key set, capture note, capture file x4 (PDF, DOCX, PNG by a relative path from another folder, Markdown), capture url, items search, key model, costs, costs ceiling, key remove",
+   "result": "passed",
+   "notes": "All exit 0. 35 calls, 18,960 tokens read, 2,068 written, estimate $0.0310; gpt-6-sol 6,491 read and 1,626 written = $0.0292 by hand, as shown. After the change of model: exactly 2 calls with gpt-6-luna. A $0.01 ceiling: OVER THE CEILING, 310%, nothing blocked. No key left in the Brain's folder."
+  },
+  {
+   "command": "The Costs tab, the ceiling dialog and the capture dialog in a real terminal with the real provider",
+   "result": "not_run",
+   "notes": "Driven in tmux with the stand-in and a priced stand-in (docs/manager-loop-007-run.md); the real run used the commands."
+  },
+  {
+   "command": "The estimate against the provider's invoice",
+   "result": "not_run",
+   "notes": "The session has no access to the invoice."
+  },
+  {
+   "command": "CI on GitHub after the push",
+   "result": "passed",
+   "notes": "Run 46802520553 on commit ec7c77d: Python 3.12 on Linux success, Python 3.13 on Linux success. The front page's devlog entry answers 200 on the site."
+  }
+ ],
+ "blockers": [],
+ "remainingWork": [
+  "Compare the estimate with the provider's invoice over a real month; the price table (read 2026-11-06) has no refresh and no warning when old.",
+  "The Costs tab and its dialogs tried by hand with the real provider (the owner's own Brain will show it).",
+  "No sum by user: usage events do not name the client.",
+  "The picture's description is asked in French: its item is filed in French in an English Brain.",
+  "The models for pictures and vectors are not the owner's choice.",
+  "The full suite is sensitive to other work on the machine: three tests failed once while a real run used it (a port or a clock cause, not found).",
+  "Not tried: a PDF whose pages are pictures, a DOCX with tables, a large file.",
+  "Carried: a file's item holds a summary; typed notes are not compared; the web fetch follows redirects unchecked; Windows and macOS never tried; the dependency updates; the owner accepts Loops 003 to 007."
+ ],
+ "recommendedNextSteps": [
+  "The owner updates their test clone, opens the Costs tab on their own Brain and sets a ceiling.",
+  "Loop 008: the conversation with the archivist in the terminal.",
+  "Define isolation and hardening together."
+ ],
+ "reportedAt": "2026-12-02T04:00:00Z",
+ "submittedBy": "Claude Code (Claude Fable 5.2), piloting session loop0, with a build agent",
+ "cost": {
+  "durationSeconds": 4890,
+  "inputTokens": null,
+  "outputTokens": null,
+  "usd": 0.03
+ }
+}
