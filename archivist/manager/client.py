@@ -194,6 +194,15 @@ class EngineClient:
     def usage(self, day: str = "") -> dict[str, Any]:
         return self.call("GET", "/assistant/usage" + (f"?day={urllib.parse.quote(day)}" if day else ""))
 
+    def costs(self, days: int = 30) -> dict[str, Any]:
+        """The usage of the last `days` days (UTC), summed by the engine: by day, by kind, by model, the month under
+        way and the ceiling. Read only; every amount is an estimate."""
+        return self.call("GET", f"/assistant/costs?days={int(days)}", timeout=max(self.timeout, 10.0))
+
+    def set_ceiling(self, amount: float | None) -> dict[str, Any]:
+        """The monthly ceiling of this Brain, in dollars; None removes it. It only warns."""
+        return self.call("PUT", "/assistant/costs/ceiling", {"monthly_usd": amount})
+
     def filing(self) -> dict[str, Any]:
         return self.call("GET", "/mcp/filing")
 

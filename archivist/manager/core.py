@@ -39,6 +39,15 @@ CAPTURE_KINDS = (("note", "a note typed here"), ("file", "a file of this compute
                  ("folder", "a folder: every file it holds that the engine can read"),
                  ("url", "a web address: the engine fetches the page"))
 NO_MODEL_REASON = "this Brain has no model: it waits in the Inbox and is filed as soon as a key is saved"
+COST_PERIODS = ((1, "today"), (7, "the last 7 days"), (30, "the last 30 days"))  # what the Costs tab offers
+COSTS_MAX_DAYS = 366                # the engine's own bound (archivist.assistant.usage.MAX_DAYS); a test compares
+CEILING_MAX = 100_000.0             # the engine's own bound (archivist.assistant.usage.CEILING_MAX); a test compares
+ESTIMATE_NOTE = ("An estimate, not an invoice: the tokens the provider's answers reported, priced with a table kept "
+                 "in the code. Left out: calls that failed before an answer, calls whose model has no price in the "
+                 "table (counted apart), and what only the provider knows (its rounding, cached or discounted "
+                 "tokens, taxes).")
+FIXED_MODELS_NOTE = ("The model you chose files and summarises. Pictures are described by a small vision model and "
+                     "vectors are made by a vector model, whatever the choice: they show as their own lines.")
 NEXT_STEPS_NOTE = "A new Brain is empty until an agent proposes something: the archivist is the only door."
 
 
@@ -154,7 +163,9 @@ class Manager:
                                "folder": project.folder, "adopted": project.adopted, "pid": st["pid"],
                                "reason": st["reason"], "note": st["note"], "uptime_s": st["uptime_s"],
                                "memory_bytes": st["memory_bytes"], "items": None, "inbox": None,
-                               "proposals_waiting": None, "model": None}
+                               "proposals_waiting": None, "model": None,
+                               "month_estimate_usd": None, "ceiling_usd": None, "ceiling_level": None,
+                               "ceiling_percent": None}
         if st["state"] == "running":
             try:
                 c = self.client(project, max(timeout, 2.0))
@@ -162,6 +173,14 @@ class Manager:
                 row.update(items=o["items"], inbox=o["inbox"], proposals_waiting=o["proposals_waiting"])
                 a = c.assistant_status()
                 row["model"] = ("stand-in" if a.get("provider") == "fake" else "set") if a.get("configured") else "none"
+                try:
+                    month = c.costs(1)  # the month under way comes with any range: the smallest one is asked
+                    row.update(month_estimate_usd=month["month"]["estimated_cost_usd"],
+                               ceiling_usd=month["ceiling"]["monthly_usd"], ceiling_level=month["ceiling"]["level"],
+                               ceiling_percent=month["ceiling"]["percent"])
+                except EngineError as exc:
+                    if exc.kind != "http":  # an engine that does not know the route keeps its row; a busy one is busy
+                        raise
             except EngineError as exc:
                 if exc.kind == "timeout":
                     row.update(state="busy", note="alive, not answering in time: the archivist is probably filing")
@@ -333,6 +352,45 @@ class Manager:
         project, c = self._running_client(ref)
         c.set_model(model)
         return {**key_state(project, c.key_status(), c.assistant_status()), "priced": model in MODEL_CHOICES}
+
+    # ------------------------------------------------------------------ what a Brain's model calls cost
+    def costs(self, ref: str, days: int = 30) -> dict[str, Any]:
+        """What the model calls of the last `days` days add up to (UTC days, today included), as the engine sums
+        its own usage events: the total, every day, by kind of use, by model, the items filed and the average
+        for one, the calls with no price, the calendar month under way and the ceiling. Every amount is an
+        estimate from a price table, never an invoice. Reading changes nothing."""
+        try:
+            days = int(days)
+        except (TypeError, ValueError):
+            raise ManagerError("--days takes a whole number of days") from None
+        if not 1 <= days <= COSTS_MAX_DAYS:
+            raise ManagerError(f"a range is 1 to {COSTS_MAX_DAYS} days")
+        project, c = self._running_client(ref)
+        out = c.costs(days)
+        a = c.assistant_status()
+        stand_in = a.get("provider") == "fake"
+        return {"brain": project.slug, "name": project.name, "estimate": True, "note": ESTIMATE_NOTE,
+                "models_note": FIXED_MODELS_NOTE, "stand_in": stand_in,
+                "can_file": bool(a.get("configured")), "files_with": a.get("assistant_classify_model"),
+                "range": out["range"], "total": out["total"], "by_day": out["by_day"], "by_kind": out["by_kind"],
+                "by_model": out["by_model"], "items_filed": out["items_filed"], "per_item_usd": out["per_item_usd"],
+                "month": out["month"], "ceiling": {**out["ceiling"], "words": ceiling_words(out["ceiling"], out["month"])},
+                "prices": {k: out["prices"][k] for k in ("read", "source", "currency")}, "by_user": out.get("by_user", "")}
+
+    def set_ceiling(self, ref: str, amount: Any) -> dict[str, Any]:
+        """The monthly ceiling of a Brain: an amount in dollars above 0, or none (« none », « off », nothing) to
+        remove it. A warning only: at 80 percent and at 100 percent the panel and the commands say so, and
+        nothing is blocked."""
+        value = parse_amount(amount)
+        project, c = self._running_client(ref)
+        try:
+            out = c.set_ceiling(value)
+        except EngineError as exc:
+            if exc.kind == "http" and exc.status == 422:
+                raise ManagerError(f"not a ceiling ({exc}): nothing was changed") from None
+            raise
+        return {"brain": project.slug, "name": project.name, "ceiling": {**out["ceiling"],
+                "words": ceiling_words(out["ceiling"], out["month"])}, "month": out["month"], "nothing_is_blocked": True}
 
     # ------------------------------------------------------------------ the library: reading what a Brain holds
     def places(self, ref: str) -> dict[str, Any]:
@@ -826,6 +884,85 @@ def folder_words(r: dict[str, Any]) -> str:
     return " · ".join(parts)
 
 
+def money(value: float | None) -> str:
+    """An estimated amount in dollars, with no more digits than it deserves: cents from one dollar up, four
+    decimals below (a filing costs a fraction of a cent), and never a zero for something that is not one."""
+    if value is None:
+        return "-"
+    if value == 0:
+        return "$0.00"
+    if value < 0.00005:
+        return "under $0.0001"
+    return f"${value:,.2f}" if value >= 1 else f"${value:.4f}"
+
+
+def count(n: int) -> str:
+    return f"{int(n):,}"
+
+
+def parse_amount(amount: Any) -> float | None:
+    """What a person types for a ceiling: 5, 5.50, $5, 5,5 or « none ». None means no ceiling."""
+    if amount is None:
+        return None
+    if isinstance(amount, bool):
+        raise ManagerError("a ceiling is an amount in dollars above 0, or none: nothing was changed")
+    if isinstance(amount, (int, float)):
+        value = float(amount)
+    else:
+        text = "".join(str(amount).split()).casefold().lstrip("$").rstrip("$")
+        if text in ("", "none", "no", "off", "remove", "0"):
+            return None
+        if text.count(",") == 1 and "." not in text:
+            text = text.replace(",", ".")
+        try:
+            value = float(text)
+        except ValueError:
+            raise ManagerError(f"{str(amount)[:40]!r} is not an amount: give dollars for one month (for example 5), "
+                               "or none; nothing was changed") from None
+    if value != value or value in (float("inf"), float("-inf")) or not 0 < value <= CEILING_MAX:
+        raise ManagerError(f"a ceiling is an amount above 0 (at most {CEILING_MAX:,.0f}), or none: nothing was changed")
+    return value
+
+
+def ceiling_words(ceiling: dict[str, Any], month: dict[str, Any]) -> str:
+    """The ceiling and where the month's estimate stands against it, in one sentence."""
+    spent = money(month.get("estimated_cost_usd"))
+    if ceiling.get("monthly_usd") is None:
+        return f"no ceiling set; this month's estimate so far is {spent}"
+    limit, percent = money(ceiling["monthly_usd"]), f"{ceiling['percent']:.0f}%" if ceiling["percent"] >= 10 else f"{ceiling['percent']:.1f}%"
+    if ceiling["level"] == "over":
+        return (f"OVER THE CEILING: this month's estimate is {spent}, {percent} of the {limit} ceiling. Nothing is "
+                "blocked: the archivist goes on filing")
+    if ceiling["level"] == "warning":
+        return (f"WARNING: this month's estimate is {spent}, {percent} of the {limit} ceiling "
+                f"(the warning starts at {ceiling['warn_at']}%). Nothing is blocked")
+    return f"this month's estimate is {spent}, {percent} of the {limit} ceiling"
+
+
+BARS = " ▁▂▃▄▅▆▇█"
+
+
+def day_bars(days: list[dict[str, Any]]) -> str:
+    """One small bar per day, oldest first, as tall as the day's estimate against the dearest day. A day with
+    calls and no cost (the stand-in, or models with no price) is drawn from its calls instead, and says so."""
+    values, _ = bar_values(days)
+    top = max(values, default=0)
+    if not top:
+        return "·" * len(days)
+    return "".join("·" if not v else BARS[max(1, round(v / top * 8))] for v in values)
+
+
+def bar_values(days: list[dict[str, Any]]) -> tuple[list[float], str]:
+    """What the bars measure: the estimates when there is one, otherwise the numbers of calls."""
+    if any(d["estimated_cost_usd"] for d in days):
+        return [float(d["estimated_cost_usd"]) for d in days], "estimate"
+    return [float(d["calls"]) for d in days], "calls"
+
+
+def share(part: float, whole: float) -> str:
+    return f"{part / whole * 100:.0f}%" if whole else "-"
+
+
 def hide(text: str, secret: str) -> str:
     """A sentence without a secret that could have been repeated in it."""
     return text.replace(secret, "(the key)") if secret else text
@@ -923,9 +1060,29 @@ def summary(rows: list[dict[str, Any]], model: dict[str, Any]) -> dict[str, Any]
     failed = [r for r in rows if r["state"] == "failed"]
     running_models = {r["model"] for r in rows if r["state"] == "running" and r["model"]}
     can_file = bool(running_models - {"none"}) if running_models else model["available"]
+    counted = [r for r in rows if r.get("month_estimate_usd") is not None]
     return {"brains": len(rows), "up": len(up), "failed": len(failed), "ports": [r["port"] for r in up],
             "busy": [r["slug"] for r in rows if r["state"] == "busy"],
-            "archivist_can_file": can_file, "proposals_waiting": waiting}
+            "archivist_can_file": can_file, "proposals_waiting": waiting,
+            # the month under way, summed over the Brains that answered: an estimate, as each of its parts
+            "month_estimate_usd": round(sum(r["month_estimate_usd"] for r in counted), 6) if counted else None,
+            "month_estimate_brains": len(counted),
+            "over_ceiling": [r["slug"] for r in rows if r.get("ceiling_level") == "over"],
+            "near_ceiling": [r["slug"] for r in rows if r.get("ceiling_level") == "warning"]}
+
+
+def month_words(s: dict[str, Any]) -> str:
+    """The month's estimate of the running Brains and the ceilings that warn, in one line; empty when no Brain
+    answered."""
+    if s.get("month_estimate_usd") is None:
+        return ""
+    n = s["month_estimate_brains"]
+    line = f"This month so far, estimate: {money(s['month_estimate_usd'])} for {n} running Brain{'s' if n != 1 else ''}"
+    if s["over_ceiling"]:
+        line += f" · OVER its ceiling: {', '.join(s['over_ceiling'])}"
+    if s["near_ceiling"]:
+        line += f" · near its ceiling: {', '.join(s['near_ceiling'])}"
+    return line
 
 
 def folder_size(root: Path) -> int:

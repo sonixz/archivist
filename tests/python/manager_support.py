@@ -106,6 +106,38 @@ class PagesCase:
             cls._tmp.cleanup()
 
 
+class PricedCase:
+    """Mixin: a manager whose engines price the stand-in model as the provider's models are priced
+    (tools/engine_priced.py), so that an estimate is not zero, and may fetch the pages of a test server on this
+    computer. No key, no call outside."""
+
+    manager: Manager
+    home: Path
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        from unittest import mock
+
+        from archivist.manager import engines
+        from tools import engine_priced, local_pages
+
+        cls.pages = local_pages.PageServer().start()
+        cls._module = mock.patch.object(engines, "ENGINE_MODULE", engine_priced.ENGINE_MODULE)
+        cls._module.start()
+        cls._tmp = tempfile.TemporaryDirectory(prefix="archivist-costs-")
+        cls.home = Path(cls._tmp.name) / "home"
+        cls.manager = Manager(cls.home, test_environ(cls.home, **{local_pages.URL_VARIABLE: cls.pages.url}))
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        try:
+            stop_all(cls.manager)
+        finally:
+            cls._module.stop()
+            cls.pages.stop()
+            cls._tmp.cleanup()
+
+
 def stub_environ(home: Path, stub_url: str) -> dict[str, str]:
     """What an engine of the key tests inherits: no key, no fake provider (so no model at all), the stub's address."""
     env = test_environ(home)

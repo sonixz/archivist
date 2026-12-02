@@ -9,6 +9,8 @@
     archivist places PROJECT          the places of a Brain by kind (projects, areas, resources, archives)
     archivist items list PROJECT [--place NAME] [--page N] | show PROJECT ID | search PROJECT WORDS
     archivist capture note PROJECT [--title T] [--text TEXT] | file PROJECT PATH | folder PROJECT PATH | url PROJECT ADDRESS
+    archivist costs PROJECT [--days N] | ceiling PROJECT [AMOUNT|none]
+                                      what a Brain's model calls cost, as an estimate; its monthly ceiling
     archivist data PROJECT            where a Brain's data is, its size, its counts
     archivist backups list PROJECT | create PROJECT | verify PROJECT ID | restore PROJECT ID
     archivist serve                   one engine in the foreground, configured by ARCHIVIST_* variables
@@ -21,6 +23,11 @@ and the command says where it went or why it stays in the Inbox. The text of a n
 from `--text`. A folder is counted first (`--dry-run` stops there) and taken only after a yes (`--yes` where there
 is no terminal to ask in); Ctrl+C stops it after the file under way. Its exit code is 0 when the thing was added,
 1 when it was not (refused, or already in the Brain); for a folder, 1 when a file was refused or the run stopped.
+
+`archivist costs` prints an estimate, never an invoice: the engine's own count of the tokens of each model call,
+priced with a table in the code. `archivist costs ceiling PROJECT 5` sets a monthly ceiling of five dollars,
+`none` removes it, and without an amount it shows the one that is set. A ceiling warns at 80 and at 100 percent;
+it blocks nothing.
 
 `archivist key set` reads the model key from a prompt that does not show it, or from standard input when that is
 a pipe or a file. It is never an argument (an argument stays in the shell's history and in the list of processes),
@@ -39,7 +46,8 @@ from typing import Any
 
 from archivist import VERSION
 from archivist.manager.client import EngineError
-from archivist.manager.core import KEY_KEPT_NOTE, LEVEL_WORDS, LEVELS, Manager, human_bytes
+from archivist.manager.core import (KEY_KEPT_NOTE, LEVEL_WORDS, LEVELS, Manager, bar_values, count, day_bars,
+                                    human_bytes, money, month_words, share)
 from archivist.manager.registry import LOOPBACK, ManagerError
 
 MIN_COLUMNS, MIN_LINES = 80, 24
@@ -190,6 +198,16 @@ def build_parser() -> argparse.ArgumentParser:
          "computer) and the archivist files it. Local and private addresses are refused.", project,
          (("address",), {"help": "the address, starting with http:// or https://"}))
 
+    leaf(groups, "costs", cmd_costs, "What a Brain's model calls cost, as an estimate (never an invoice): the total of "
+         "a range of days, by kind of use, by model, per day, the average per item filed, the month under way and "
+         "its ceiling. `archivist costs ceiling PROJECT AMOUNT|none` sets or removes the monthly ceiling, which "
+         "warns at 80 and 100 percent and blocks nothing.",
+         (("project",), {"help": "the project's name or slug; or the word ceiling, followed by the project"}),
+         (("more",), {"nargs": "*", "metavar": "AMOUNT", "help": "after `ceiling PROJECT`: dollars for one month "
+                      "(for example 5), or none to remove it; nothing to show the one that is set"}),
+         (("--days",), {"type": int, "default": 30, "metavar": "N", "help": "the range: the last N days, today "
+                        "included, in UTC days (default 30; the panel shows 1, 7 and 30)"}))
+
     leaf(groups, "data", cmd_data, "Where a Brain's data is: folder, database, size, counts, schema version.", project)
 
     backups = groups.add_parser("backups", help="list, create, verify, restore").add_subparsers(metavar="action")
@@ -238,6 +256,8 @@ def cmd_status(m: Manager, args: argparse.Namespace) -> int:
     st = m.status()
     lines = [f"Archivist {st['version']} · home {st['home']} · local only ({LOOPBACK})",
              f"Model: {st['model']['words']}", summary_line(st["summary"])]
+    if month_words(st["summary"]):
+        lines.append(month_words(st["summary"]) + " (an estimate, not an invoice: archivist costs <project>)")
     if st["projects"]:
         lines += ["", table(["NAME", "SLUG", "STATE", "ADDRESS", "ITEMS", "INBOX", "WAITING", "MEMORY", "PID"],
                             [[r["name"], r["slug"], r["state"], f"{r['address']}:{r['port']}", r["items"], r["inbox"],
@@ -542,6 +562,77 @@ def cmd_capture_folder(m: Manager, args: argparse.Namespace) -> int:
         signal.signal(signal.SIGINT, before)
     emit(args, out, "\n".join([out["words"] + ".", *refused_lines(out["folder"], out["refused"])]))
     return 1 if out["refused"] or out["stopped"] or out["interrupted"] else 0
+
+
+# ---------------------------------------------------------------------- the costs
+def costs_lines(c: dict[str, Any]) -> list[str]:
+    """The figures of the Costs tab as plain lines. The word « estimate » is on every line that holds an amount."""
+    r, t, m = c["range"], c["total"], c["month"]
+    span = "today" if r["days"] == 1 else f"the last {r['days']} days"
+    lines = [f"Costs of {c['name']}: an estimate, not an invoice",
+             f"Estimate for {span} ({r['first']} to {r['last']}, UTC days): {money(t['estimated_cost_usd'])} · "
+             f"{count(t['calls'])} model call{'s' if t['calls'] != 1 else ''} · {count(t['prompt_tokens'])} tokens read, "
+             f"{count(t['completion_tokens'])} written"]
+    if c["stand_in"] and not t["estimated_cost_usd"]:
+        lines.append("This Brain files with the stand-in model: its calls are counted, and no price is applied to them.")
+    per_item = (f"estimated average per item filed: {money(c['per_item_usd'])}" if c["items_filed"]
+                else "no item filed in this range, so no average per item")
+    lines.append(f"Items filed: {c['items_filed']} · {per_item}")
+    lines.append(f"Calls with no price: {t['unpriced']}" + (
+        " (their model is not in the price table: they add nothing to the estimate)" if t["unpriced"] else ""))
+    lines.append(f"Month {m['month']}: {c['ceiling']['words']}.")
+    whole = t["estimated_cost_usd"]
+    if c["by_kind"]:
+        lines += ["", table(["KIND", "CALLS", "TOKENS READ", "WRITTEN", "ESTIMATE", "SHARE", "NO PRICE"],
+                            [[k["kind"], count(k["calls"]), count(k["prompt_tokens"]), count(k["completion_tokens"]),
+                              money(k["estimated_cost_usd"]), share(k["estimated_cost_usd"], whole), k["unpriced"] or ""]
+                             for k in c["by_kind"]]
+                            + [["total", count(t["calls"]), count(t["prompt_tokens"]), count(t["completion_tokens"]),
+                                money(whole), share(whole, whole), t["unpriced"] or ""]])]
+        lines += ["", table(["MODEL", "CALLS", "TOKENS READ", "WRITTEN", "ESTIMATE", "SHARE", "PRICE"],
+                            [[k["model"], count(k["calls"]), count(k["prompt_tokens"]), count(k["completion_tokens"]),
+                              money(k["estimated_cost_usd"]), share(k["estimated_cost_usd"], whole),
+                              "in the table" if k["priced"] else "none: not counted"] for k in c["by_model"]])]
+    else:
+        lines += ["", "No model call in this range."]
+    values, measure = bar_values(c["by_day"])
+    if any(values):
+        bars = day_bars(c["by_day"])
+        top = max(c["by_day"], key=lambda d: (d["estimated_cost_usd"], d["calls"]))
+        tallest = (f"{money(top['estimated_cost_usd'])} estimated" if measure == "estimate"
+                   else f"{count(top['calls'])} calls (no estimate above zero: the bars count the calls)")
+        lines += ["", f"Per day, oldest first: {bars}", f"  one bar a day; the tallest is {top['day']}: {tallest}"]
+        busy = [d for d in c["by_day"] if d["calls"]]
+        lines.append(table(["DAY", "CALLS", "TOKENS READ", "WRITTEN", "ESTIMATE"],
+                           [[d["day"], count(d["calls"]), count(d["prompt_tokens"]), count(d["completion_tokens"]),
+                             money(d["estimated_cost_usd"])] for d in busy]))
+        quiet = len(c["by_day"]) - len(busy)
+        if quiet:
+            lines.append(f"  {quiet} day{'s' if quiet != 1 else ''} with no call (each a zero, not shown in this table)")
+    lines += ["", c["note"], c["models_note"],
+              f"Prices read on {c['prices']['read']}, kept in {c['prices']['source']}. "
+              f"Ceiling: archivist costs ceiling {c['brain']} AMOUNT|none"]
+    return lines
+
+
+def cmd_costs(m: Manager, args: argparse.Namespace) -> int:
+    if args.project == "ceiling":
+        if not 1 <= len(args.more) <= 2:
+            raise ManagerError("archivist costs ceiling PROJECT [AMOUNT|none]: the project, then dollars for one month "
+                               "(for example 5) or none")
+        if len(args.more) == 1:
+            c = m.costs(args.more[0], 1)
+            return emit(args, {"brain": c["brain"], "name": c["name"], "ceiling": c["ceiling"], "month": c["month"]},
+                        f"{c['name']}: {c['ceiling']['words']}. An estimate, not an invoice.")
+        out = m.set_ceiling(args.more[0], args.more[1])
+        said = "The monthly ceiling is removed" if out["ceiling"]["monthly_usd"] is None else \
+            f"The monthly ceiling is {money(out['ceiling']['monthly_usd'])}"
+        return emit(args, out, f"{out['name']}: {said}. {out['ceiling']['words'][:1].upper() + out['ceiling']['words'][1:]}.\n"
+                               "A ceiling warns at 80 and 100 percent of the month's estimate; it blocks nothing.")
+    if args.more:
+        raise ManagerError("archivist costs PROJECT [--days N], or archivist costs ceiling PROJECT [AMOUNT|none]")
+    c = m.costs(args.project, args.days)
+    return emit(args, c, "\n".join(costs_lines(c)))
 
 
 # ---------------------------------------------------------------------- the data
