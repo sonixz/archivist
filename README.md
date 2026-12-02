@@ -65,7 +65,8 @@ From the empty panel to a connected agent:
 
 1. `n`, a name, Enter: a **project** is created. A project is a Brain, with its own folder
    (under `~/.local/share/archivist/brains/`), its own engine and its own port on 127.0.0.1.
-2. Enter opens the Brain. `2` then `k` asks for its **model key** (an OpenAI API key): it shows
+2. Enter opens the Brain. `2` then `k` asks for its **model key** (an OpenAI API key; how to make
+   one, with which permissions and models: [docs/model-key.md](docs/model-key.md)): it shows
    as dots, the provider checks it, and it is never shown again. Without a key nothing is lost:
    what comes in waits in the Inbox.
 3. `4` then `n` creates a **user**: one agent, one token, one level. The token is shown once,

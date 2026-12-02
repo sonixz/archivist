@@ -22,6 +22,7 @@ Start with the [README](../README.md) at the root. The state of the project is i
 | [commands.md](commands.md) | every `archivist` command, with its options and exit codes |
 | [panel.md](panel.md) | the control panel: screens, tabs, keys |
 | [configuration.md](configuration.md) | environment variables, the home folder, its files and their permissions, the model |
+| [model-key.md](model-key.md) | the model key: what it is used for, how to make one with the right permissions and models, how to give it to a Brain |
 | [engine-api.md](engine-api.md) | one engine started by hand, the owner token, the HTTP routes by group |
 
 ## Records
