@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 007 · What it costs · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--soft); font-size: 0.9rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 007 · 2026-12-02</p>
+<h1>What it costs</h1>
+<p class="meta">A Costs tab, every model call counted, and the model you chose used for summaries too.</p>
+
+<h2>What started it</h2>
+<p>The owner tried the public repository as a first-time user, with a real key, and put one thing first: see
+what the key costs. They also decided that when one chooses a model, that model must be the one used. While the
+loop was being built they asked that the capture dialog show the real folder one is in.</p>
+
+<h2>What one sees</h2>
+<figure>
+<img src="img/loop-007-costs-light.png" alt="The Costs tab of a Brain: estimate for the last 30 days, tokens, the average per item filed, the month, a bar per day, a table by kind of use and a table by model, and a note saying it is an estimate and what it leaves out.">
+<figcaption>The Costs tab, key <code>8</code>. The words « estimate, not an invoice » come first. <strong>The past 29
+days in this picture were written by the screenshot tool into its own throwaway Brain</strong>, priced by a
+stand-in: no such calls were made.</figcaption>
+</figure>
+<figure>
+<img src="img/loop-007-costs-over-light.png" alt="The same tab with a monthly ceiling passed: a line says the month's estimate is over the ceiling and that nothing is blocked.">
+<figcaption>A monthly ceiling (<code>g</code>, a number, Enter) warns at 80 and at 100 percent. It blocks nothing.</figcaption>
+</figure>
+<figure>
+<img src="img/loop-007-capture-file-light.png" alt="The capture dialog asking for a file's path, with a line above the field: You are in, followed by the folder the panel was started in.">
+<figcaption>The capture dialog now says which folder you are in; a path that is not whole is taken from there.</figcaption>
+</figure>
+
+<h2>What changed</h2>
+<div class="wrap"><table>
+<tr><th>Part</th><th>Before</th><th>Now</th></tr>
+<tr><td>Vector calls</td><td>no usage event, no price</td><td>counted, priced, their own line</td></tr>
+<tr><td>Summary of a file or page</td><td>a fixed model, whatever was chosen</td><td>the model chosen for filing</td></tr>
+<tr><td>Pictures</td><td>a small vision model</td><td>the same, said under the tables</td></tr>
+<tr><td>Costs over time</td><td>one day, one route</td><td>a range of days in one call, a line per day</td></tr>
+<tr><td>A ceiling</td><td>none</td><td>per Brain, per month; warns in the tab, the Brains screen and <code>status</code></td></tr>
+<tr><td>Commands</td><td>none</td><td><code>archivist costs PROJECT [--days N]</code>, <code>archivist costs ceiling PROJECT AMOUNT|none</code></td></tr>
+<tr><td>Capture dialog</td><td>a bare path field</td><td>the folder you are in above it; a relative path and <code>~</code> understood</td></tr>
+<tr><td>Tests</td><td class="num">398</td><td class="num">440, 1 skipped</td></tr>
+</table></div>
+
+<h2>A run with a real model</h2>
+<p>One throwaway Brain, a real key, the commands as a user types them. A note, a one-page PDF, a DOCX, a small
+picture and a web page, then the model changed and one more file.</p>
+<pre>$ archivist costs "Costs check" --days 1
+Costs of Costs check: an estimate, not an invoice
+Estimate for today (2026-12-02, a UTC day): $0.0310 · 35 model calls · 18,960 tokens read, 2,068 written
+Items filed: 6 · estimated average per item filed: $0.0052
+Month 2026-12: OVER THE CEILING: this month's estimate is $0.0310, 310% of the $0.0100 ceiling. Nothing is blocked: the archivist goes on filing.
+
+KIND     CALLS  TOKENS READ  WRITTEN  ESTIMATE       SHARE
+filing   6      7,192        1,408    $0.0238        77%
+summary  4      841          567      $0.0058        19%
+picture  1      8,564        93       $0.0013        4%
+vectors  24     2,363        0        under $0.0001  0%
+total    35     18,960       2,068    $0.0310        100%
+
+MODEL                   CALLS  TOKENS READ  WRITTEN  ESTIMATE       SHARE
+gpt-6-sol               8      6,491        1,626    $0.0292        94%
+gpt-4o-mini             1      8,564        93       $0.0013        4%
+gpt-6-luna              2      1,542        349      $0.0003        1%
+text-embedding-3-small  24     2,363        0        under $0.0001  0%</pre>
+<ul>
+<li>Each capture was filed in under 6 seconds. The PDF and the DOCX were found again by words that are only in
+the document, not in its summary.</li>
+<li>After the change of model: exactly two calls with the new one, the summary and the filing, and none more
+with the old.</li>
+<li>The estimates were recomputed by hand from the tokens and the price table, and agree.</li>
+<li>The picture was filed, but its title and receipt came out in French in an English Brain: the description is
+asked in French. It is in the backlog.</li>
+</ul>
+
+<h2>A fault made and caught</h2>
+<p>The first version wrote the usage event of a search before the filing call, which held the database's write
+lock during the whole model answer. An existing test failed on it. The event is now written after the answer,
+and a new test takes the lock from another connection during the call.</p>
+
+<h2>What is not done</h2>
+<ul>
+<li>The estimate was never compared with the provider's invoice. The price table was read on 2026-11-06 and
+nothing refreshes it.</li>
+<li>No sum by user: a usage event does not say who caused the call.</li>
+<li>The model that describes pictures and the one that makes vectors are not the owner's choice.</li>
+<li>The tab and the ceiling dialog were driven in a terminal with a stand-in model; the real run used the
+commands.</li>
+<li>Not tried: a PDF whose pages are pictures, a DOCX with tables, a large file.</li>
+</ul>
+
+<h2>Next</h2>
+<p>A conversation with the archivist in the terminal: ask a Brain a question and get an answer from what it
+holds. Then isolation and hardening, to be defined with the owner, before the engine is ever exposed on a
+network.</p>
+</main>
+</body>
+</html>

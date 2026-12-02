@@ -4,10 +4,14 @@ What is left, in order. A line marked *(owner)* comes from the owner; the rest i
 
 ## Next
 
-Capture from the panel was Loop 005 and the preparation for going public Loop 006 (2026-12-01,
-both done; the opening itself is the owner's, see `docs/going-public.md`). Isolation and hardening is next in the
-order the owner gave; distil and express (the conversation with the archivist) and the rest of
-Second Brain GD's features follow, one at a time.
+Capture from the panel was Loop 005, the preparation for going public Loop 006 and the view of
+the costs Loop 007 (done; the repository is public since 2026-12-01). The order the owner gave on
+2026-12-01: the conversation with the archivist in the terminal, then isolation and hardening
+(to be defined together), then Second Brain GD running on this engine.
+
+0. **A conversation with the archivist in the terminal** *(owner, 2026-12-01)*: ask a Brain a
+   question and get an answer from what it holds, with its sources, as the desktop app did; in
+   the panel and by a command. Its calls show in the Costs tab.
 
 1. **Isolation and hardening** *(owner, 2026-11-30)*: before
    any exposure. The model call leaves the event loop and the write transaction; TLS or a
@@ -61,9 +65,21 @@ Second Brain GD's features follow, one at a time.
 - `archivist serve` on a folder the manager also serves is only warned about.
 - The screenshots as PNG need a local browser; only the SVG export is reproducible.
 
+## Costs, after Loop 007
+
+- Compare the estimate with the provider's invoice over a real month; a date on the price table
+  that warns when it is old; a way to refresh it.
+- Who caused a call: a sum by user needs the usage events to name the client.
+- An estimate before a folder is captured; a ceiling that can also pause filing, if the owner
+  wants one that blocks.
+- The picture's description follows the language of the Brain, not French.
+- The model that describes pictures and the one that makes vectors are fixed: decide whether the
+  owner chooses them too.
+- The Costs tab and the ceiling dialog tried in a terminal with the real provider.
+
 ## Capture, after Loop 005
 
-- The capture dialog with the real model; PDF, DOCX and pictures through the manager; a large
+- The capture dialog with the real model; a PDF whose pages are pictures, a DOCX with tables, a large
   file; a folder of hundreds, with an estimate of its cost before it starts.
 - A typed note is not compared with what the Brain holds: the same note twice is two items.
 - Filing a very long note of repeated words is slow (the full-text search for related items).

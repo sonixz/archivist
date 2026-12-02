@@ -1,6 +1,6 @@
 # Status · Archivist
 
-Where the project stands, verified. Last update: 2026-12-01, end of Loop 006.
+Where the project stands, verified. Last update: 2026-12-02, end of Loop 007.
 
 ## In one paragraph
 
@@ -10,11 +10,82 @@ and the users of each Brain. Since Loop 004 a Brain can be used from the panel a
 its model key there, walks through what it holds (places by PARA kind, items, Inbox, search) and
 sees its data and backups. Since Loop 005 the owner fills a Brain without an agent: a note, a file,
 a folder or a web address given in the panel (`a`) or by `archivist capture`, filed by the
-archivist. The same actions exist as plain commands. 398 tests pass offline on
-Python 3.12 and 3.13. Since Loop 006 the files are ready to be read by a stranger (a short README,
+archivist. Since Loop 007 the panel has a Costs tab: what a Brain's model calls cost, as an
+estimate, with a monthly ceiling that warns. The same actions exist as plain commands. 440 tests
+pass offline on Python 3.12 and 3.13. Since Loop 006 the files are ready to be read by a stranger (a short README,
 reference documents, a security page, a front page). It is local only and not safe to expose on a
 network. The repository is public on GitHub since 2026-12-01 (`sonixz/archivist`), with a front
 page at <https://sonixz.github.io/archivist/> and a first pre-release, v0.1.0.
+
+## Loop 007 (2026-12-01 and 02): what it costs
+
+The owner, after trying the public repository as a first-time user, put a view of the costs first,
+and decided that the model one chooses must be the model that is used *(owner, 2026-12-01)*.
+During the loop they also asked that the capture dialog show the real folder one is in.
+
+- **Every model call is counted.** Filing and summaries already left a usage event; the vectors
+  (of items, of a document's passages, of the words searched) left none and had no price. They
+  now do, with the vector model in the price table. The summary of a scanned PDF read again also
+  records its call.
+- **The model chosen for filing also summarises** a captured file or page. Before, summaries used
+  a fixed model whatever the choice. Pictures stay on a small vision model and vectors on a vector
+  model: they show as their own lines, and one sentence under the tables says so.
+- **A range of days in one call**: `GET /assistant/costs?days=N` gives the total, the parts by
+  kind of use and by model, one line per day (a day with no call is a zero), the items filed and
+  the average for one, the calls with no price, the month under way. Amounts are summed as whole
+  millionths of a dollar, so the parts always equal the total. 10,000 events: 13 to 16 ms.
+- **A monthly ceiling** kept per Brain (`PUT /assistant/costs/ceiling`): the tab, the Brains
+  screen and `archivist status` warn at 80 and at 100 percent. It blocks nothing.
+- **The Costs tab** (key `8`): the estimate for today, 7 or 30 days (`w`), tokens, the average
+  per item filed, the month against its ceiling (`g` sets it), a bar per day, a table by kind and
+  one by model. The words « estimate, not an invoice » head the tab, and a note says what is left
+  out. The Brains screen shows the month's estimate of each Brain.
+- **`archivist costs PROJECT [--days N]`** prints the same figures, `--json` one document;
+  `archivist costs ceiling PROJECT AMOUNT|none`.
+- **The capture dialog shows the folder you are in** above the path field; a path that is not
+  whole is taken from there, `~` is the home folder, and the manager always sends a whole path to
+  the engine (which is another process, with another working folder). A long folder is shortened
+  in its middle.
+- **PDF, DOCX and a picture** go through `archivist capture file`: tried with the stand-in by the
+  build agent and with the real model by the piloting session.
+- **Tests**: 440 run, 1 skipped (Tesseract), on Python 3.12.3; 398 before, 42 new.
+
+### The run with a real model (piloting session, 2026-12-02)
+
+One throwaway Brain, a real key read from the system's credential store and removed at the end.
+A note, a one-page PDF, a DOCX, a small picture and a web page were captured with `gpt-6-sol`,
+then the model was changed to `gpt-6-luna` and a Markdown file captured.
+
+| What | Result |
+|---|---|
+| The five captures | all filed in under 6 s each, each in a new place of Resources |
+| PDF and DOCX | found again by words that are only in the document, not in its summary |
+| The picture | described by the vision model, filed; its title and receipt came out in French |
+| `gpt-6-sol` | 8 calls (5 filings, 3 summaries): 6,491 tokens read, 1,626 written, estimate $0.0292 |
+| `gpt-4o-mini` (the picture) | 1 call: 8,564 read, 93 written, estimate $0.0013 |
+| Vectors | 21 calls, 2,061 tokens, under $0.0001 |
+| After the change of model | exactly 2 calls with `gpt-6-luna` (the summary and the filing), none more with `gpt-6-sol` |
+| Total for the day | 35 calls, 18,960 read, 2,068 written, estimate $0.0310; 6 items, $0.0052 each on average |
+| A ceiling of $0.01 | « over the ceiling, 310 % » in the command; nothing was blocked |
+
+The estimates were recomputed by hand from the tokens and the price table and agree. They were
+not compared with the provider's invoice: the session has no access to it.
+
+### Found in this loop
+
+- A fault made and caught inside the loop: writing the usage event of a search before the filing
+  call held the database's write lock during the whole model answer. The suite failed on it; the
+  event is now written after the answer, and a test takes the lock from another connection during
+  the call. The path between two items can still hold the lock across one short vector call.
+- Usage events do not say who caused a call: there is no sum by user.
+- With the stand-in model every estimate is zero. The priced tests, a part of the run and the
+  pictures use `tools/engine_priced.py`, whose amounts are for calls never made; **the past 29
+  days in the pictures of the tab are written by the screenshot tool**, not lived.
+- The price table was read on 2026-11-06 and is kept in the code; nothing refreshes it.
+- A picture's description is asked in French, so its item is filed in French in an English Brain.
+- A search by meaning now writes one usage event, including on a route that only reads.
+- The list of Brains gave up five characters of the name so that nine columns fit at 100.
+- A project cannot be named `ceiling` for the `costs` command.
 
 ## The opening (2026-12-01)
 
@@ -345,7 +416,8 @@ the item was found, now one form. Since commit `8d06afc` the workflow passes on 
   clients at once.
 - The key routes over HTTP; the Tesseract path of OCR; a stop by SIGKILL or a power cut.
 - Coding agents other than Claude Code and Codex, and those two in their interactive mode.
-- The engine's price table against the provider's invoice.
+- The engine's price table against the provider's invoice; the Costs tab and its dialogs in a
+  terminal with the real provider (the real run used the commands).
 
 ## Known and kept as found
 

@@ -194,8 +194,9 @@ What to know:
   calendar month, in UTC.
 - **What the estimate leaves out:** a call that failed before an answer; a call whose model is
   not in the price table (counted under « no price », adding nothing); and what only the
-  provider knows: its rounding, cached or discounted tokens, taxes. It was never compared with
-  an invoice.
+  provider knows: its rounding, cached or discounted tokens, taxes. On 2026-12-02 a real run's
+  estimates were recomputed by hand from the tokens and agree with the table; they were never
+  compared with an invoice.
 - **The prices** are in `archivist/assistant/llm.py`, with the day they were read; the command
   prints that day. A model the table does not know is not guessed.
 - **No sum by user:** a usage event holds the kind of call, the model and the tokens, not who

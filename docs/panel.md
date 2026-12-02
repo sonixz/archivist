@@ -85,6 +85,9 @@ taken from there.
 
 ![The Costs tab of a Brain: the estimate of the last 30 days, by kind and by model](../devlog/img/loop-007-costs.png)
 
+*The figures in this picture are made up: the screenshot tool wrote thirty days of calls into a
+throwaway Brain, priced by a stand-in.*
+
 **The Costs tab shows an estimate, never an invoice.** The engine counts the tokens of each
 model call it makes and prices them with a table kept in the code; the tab adds them up and says
 on its last lines what is left out (calls that failed, models with no price, what only the

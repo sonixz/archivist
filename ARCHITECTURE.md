@@ -95,7 +95,7 @@ imports stay where the source put them, and a test walks every one of them.
 ```mermaid
 flowchart TB
   panel["Panel (Textual): Brains, Environment, tabs of one Brain"]
-  cli["Plain commands: status, projects, users, proposals, key, items, backups, capture"]
+  cli["Plain commands: status, projects, users, proposals, key, items, backups, capture, costs"]
   subgraph core["archivist.manager, no screen"]
     registry["Registry: projects.json, lock"]
     process["Processes: start, stop, state"]
@@ -203,6 +203,14 @@ model is filed when one arrives, at the start or when a key is saved, twenty-fiv
   checksums are recorded in every Brain and in a test), and the names baked into data stay:
   `second_brain.sqlite3`, the backup and pack format ids, the MCP server name `second-brain`.
   Environment variables are `ARCHIVIST_*`, with the source's `SBGD_*` still read.
+- **Costs are an estimate made by the engine.** Each model call that gets an answer writes one
+  usage event (kind, model, tokens read and written) in the database; the price comes from a
+  table in `archivist/assistant/llm.py`, read on a date the engine returns with the figures.
+  `GET /assistant/costs` sums a range of days in one query, in whole millionths of a dollar. The
+  manager only shows what the engine returns; it never opens a database. The monthly ceiling is
+  one setting per Brain, read by the screens to warn; no call is refused because of it. A usage
+  event is written after the model's answer, never before, so that no write lock is held during
+  a call.
 - **What lasts and what does not.** Proposals, receipts and the journal of changes by author are
   in the database. The activity of MCP calls is the last fifty, in memory, lost at a restart.
 
@@ -220,6 +228,8 @@ Kept as found, and listed so that nobody is surprised:
   same user can read in `/proc`.
 - A trusted client's proposal is filed inside its request: the model call runs on the server's
   event loop, with a write transaction open, and the engine answers nobody meanwhile.
+- The price table is a constant in the code with the date it was read; an old table gives a wrong
+  estimate silently. Usage events do not name the client that caused them.
 - The fetch of a web address refuses a local or private host, but checks the first host only: a
   redirect is followed unchecked. A path given to the intake routes is read with the user's
   rights, wherever it is.

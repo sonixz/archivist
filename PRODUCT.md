@@ -34,6 +34,10 @@ and nobody knows afterwards who wrote what, or whether it is still true.
 - **Capture by the owner**: a note, a file, a folder or a web address given in the panel or by a
   command becomes an item that the archivist files at once, with no approval; the journal names
   the owner. A document's item is a summary; its whole text is searchable and the original kept.
+- **What it costs**: every call to the model is counted, and the panel's Costs tab (or
+  `archivist costs`) shows an estimate for a day, a week or a month, by kind of use and by model,
+  with the average for one item filed. A monthly ceiling warns at 80 and 100 percent; it blocks
+  nothing. It is an estimate from a price table kept in the code, never an invoice.
 - **Nothing lost without a model**: with no key an item is still created and waits in the Inbox.
 - **Backups** checked after they are made, with rotation, restore and export.
 
