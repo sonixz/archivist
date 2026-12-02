@@ -142,10 +142,10 @@ class CostsPanelTests(CostsCase):
             self.assertEqual(m.costs("ledger", 1)["ceiling"]["level"], "over")
             # ---- the list of Brains says it too
             await pilot.press("escape")
-            shown = await self.see(app, pilot, "Brains", "· OVER its ceiling: ledger · not an invoice", "OVER THE CEILING: this month's estimate is")
+            shown = await self.see(app, pilot, "Brains", "· OVER its ceiling: ledger", "OVER THE CEILING: this month's estimate is")
             self.assertRegex(shown, r"Ledger\s+● running\s+\S+\s+3\s+0\s+0\s+<?\$[\d.]+ !!")
             m.set_ceiling("ledger", f"{m.costs('ledger', 1)['month']['estimated_cost_usd'] / 0.85:.6f}")
-            shown = await self.see(app, pilot, "· near its ceiling: ledger · not an invoice", "WARNING: this month's estimate is")
+            shown = await self.see(app, pilot, "· near its ceiling: ledger", "WARNING: this month's estimate is")
             self.assertRegex(shown, r"Ledger\s+● running\s+\S+\s+3\s+0\s+0\s+<?\$[\d.]+ !\s")
             # ---- removed, from the tab
             await pilot.press("enter")

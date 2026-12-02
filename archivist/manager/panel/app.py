@@ -950,14 +950,15 @@ class BrainsScreen(PanelScreen):
         yield Static("", id="empty")
         yield Static("", id="month")
         table = DataTable(id="brains", cursor_type="row", zebra_stripes=True)
-        table.add_column("Brain", width=20, key="name")
-        table.add_column("State", width=11, key="state")
-        table.add_column("Address", width=15, key="address")
-        table.add_column("Items", width=6, key="items")
-        table.add_column("Inbox", width=6, key="inbox")
-        table.add_column("Waiting", width=8, key="waiting")
-        table.add_column("Estimate", width=11, key="month")  # of the month under way: the line above the table says so
-        table.add_column("Memory", width=9, key="memory")
+        # the widths add up to the 98 columns a terminal of 100 leaves: nine columns, none cut
+        table.add_column("Brain", width=15, key="name")
+        table.add_column("State", width=10, key="state")
+        table.add_column("Address", width=14, key="address")
+        table.add_column("Items", width=5, key="items")
+        table.add_column("Inbox", width=5, key="inbox")
+        table.add_column("Waiting", width=7, key="waiting")
+        table.add_column("Estimate", width=10, key="month")  # of the month under way: the line above the table says so
+        table.add_column("Memory", width=8, key="memory")
         table.add_column("Up", width=6, key="up")
         yield table
         yield Static("", id="detail")
@@ -998,7 +999,7 @@ class BrainsScreen(PanelScreen):
         self.query_one("#g-waiting", Static).update(f"[b]Waiting for you[/b]\n{waiting}")
         month = self.query_one("#month", Static)
         said = month_words(s)
-        month.update(Text(said + (" · not an invoice" if said else "")))
+        month.update(Text(said + (" · not an invoice" if said and not (s["over_ceiling"] or s["near_ceiling"]) else "")))
         month.set_classes(("shown " if said else "") + ("over" if s["over_ceiling"] else "warn" if s["near_ceiling"] else ""))
         table = self.query_one("#brains", DataTable)
         fill(table, [(r["slug"], [r["name"], self.state_cell(r["state"]), f"{r['address']}:{r['port']}", number(r["items"]),

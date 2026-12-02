@@ -568,9 +568,10 @@ def cmd_capture_folder(m: Manager, args: argparse.Namespace) -> int:
 def costs_lines(c: dict[str, Any]) -> list[str]:
     """The figures of the Costs tab as plain lines. The word « estimate » is on every line that holds an amount."""
     r, t, m = c["range"], c["total"], c["month"]
-    span = "today" if r["days"] == 1 else f"the last {r['days']} days"
+    span = f"today ({r['last']}, a UTC day)" if r["days"] == 1 else \
+        f"the last {r['days']} days ({r['first']} to {r['last']}, UTC days)"
     lines = [f"Costs of {c['name']}: an estimate, not an invoice",
-             f"Estimate for {span} ({r['first']} to {r['last']}, UTC days): {money(t['estimated_cost_usd'])} · "
+             f"Estimate for {span}: {money(t['estimated_cost_usd'])} · "
              f"{count(t['calls'])} model call{'s' if t['calls'] != 1 else ''} · {count(t['prompt_tokens'])} tokens read, "
              f"{count(t['completion_tokens'])} written"]
     if c["stand_in"] and not t["estimated_cost_usd"]:
