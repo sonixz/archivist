@@ -208,13 +208,21 @@ def related_edges(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 
 def search(conn: sqlite3.Connection, client: Any, model: str, query: str, limit: int = 8,
-           min_score: float = SEARCH_SCORE) -> list[dict[str, Any]]:
+           min_score: float = SEARCH_SCORE, usage_out: list | None = None) -> list[dict[str, Any]]:
+    """The vector call for the words searched records its usage event here, unless the caller gives `usage_out`:
+    it then gets (model, usage, provider) to record itself, later. The archivist does that, so that nothing is
+    written (and the database is not held) before its own, slow, model call."""
     vecs = _vectors(conn, model)
     if not vecs:
         return []
-    from archivist.assistant.core import embed_recorded  # late import: the assistant imports the brain
+    from archivist.assistant.core import _usage_event, embed_counted  # late import: the assistant imports the brain
 
-    q = unpack(pack(embed_recorded(conn, client, model, [query])[0]))
+    vectors, usage = embed_counted(client, model, [query])
+    if usage_out is not None:
+        usage_out.append((model, usage, getattr(client, "provider", "")))
+    else:
+        _usage_event(conn, "embed", model, usage, getattr(client, "provider", ""))
+    q = unpack(pack(vectors[0]))
     scored = sorted(((dot(q, v), nid) for nid, v in vecs), reverse=True)
     keep = [(s, nid) for s, nid in scored if s >= min_score][:limit]
     if not keep:
@@ -360,8 +368,9 @@ class Worker(threading.Thread):
             _WAKE.clear()
 
 
-def search_notes(conn: sqlite3.Connection, client: Any | None, query: str, limit: int = 20) -> list[dict[str, Any]]:
-    """Meaning first when note embeddings exist, then keyword hits not already found."""
+def search_notes(conn: sqlite3.Connection, client: Any | None, query: str, limit: int = 20,
+                 usage_out: list | None = None) -> list[dict[str, Any]]:
+    """Meaning first when note embeddings exist, then keyword hits not already found. `usage_out`: see `search`."""
     from archivist import brain
     from archivist.sources import core as sources
 
@@ -369,7 +378,7 @@ def search_notes(conn: sqlite3.Connection, client: Any | None, query: str, limit
     st = database.get_setting(conn, "embeddings_status") or {}
     if client is not None and st.get("available"):
         try:
-            results = search(conn, client, sources.embeddings_model(conn), query, limit)
+            results = search(conn, client, sources.embeddings_model(conn), query, limit, usage_out=usage_out)
         except Exception:
             results = []
     seen = {r["id"] for r in results}

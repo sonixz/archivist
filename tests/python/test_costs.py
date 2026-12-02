@@ -128,6 +128,37 @@ class EveryCallTests(Case):
         meaning.search_notes(self.conn, self.client, "starter flour", 5)
         self.assertEqual(len(self.events("embed")), 2)
 
+    def test_nothing_is_written_before_the_filing_call_so_the_database_is_not_held_while_the_model_answers(self):
+        """The archivist searches for related items (one vector call) before it asks the model where to file. That
+        call's usage event is recorded after the answer: written before, it would keep the database locked for
+        the seconds a model takes, and every other writer would wait (a stop in the middle of a filing showed it)."""
+        import sqlite3
+
+        db, free = self.db, []
+
+        class Watching(Priced):
+            def complete(self, model, messages, **kwargs):
+                other = sqlite3.connect(db, timeout=0)
+                try:
+                    other.execute("BEGIN IMMEDIATE")  # refused at once if the filing held the database
+                    other.rollback()
+                    free.append(True)
+                finally:
+                    other.close()
+                return super().complete(model, messages, **kwargs)
+
+        brain.create_note(self.conn, "Sourdough", "flour water salt starter")
+        note = brain.create_note(self.conn, "Recipes: starter", "Feed the starter with rye flour.")
+        meaning.embed_notes(self.conn, self.client, EMBED)
+        self.conn.commit()
+        before = len(self.events("embed"))
+        out = filing.file_item(self.conn, Watching(), note["id"])
+        self.assertIn("applied", out)
+        self.assertEqual(free, [True], "another writer could take the database while the model was answering")
+        stages = [s for s, _ in self.events()]
+        self.assertEqual(len(self.events("embed")), before + 1, "the search's vector call is still counted, once")
+        self.assertEqual(stages[-2:], ["embed", "classify"])
+
     def test_a_vector_model_with_no_price_counts_as_unpriced_and_the_stand_in_costs_nothing(self):
         database.set_setting(self.conn, "embeddings_model", "some-other-embedder")
         brain.create_note(self.conn, "Gutter", "The gutter goes on the north side.")

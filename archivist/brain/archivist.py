@@ -119,12 +119,13 @@ def _themes(conn: sqlite3.Connection) -> list[str]:
         "SELECT t.name, COUNT(*) c FROM tags t JOIN note_tags nt ON nt.tag_id = t.id GROUP BY t.id ORDER BY c DESC LIMIT 40")]
 
 
-def _candidates(conn: sqlite3.Connection, client: Any, note: dict[str, Any]) -> list[dict[str, Any]]:
+def _candidates(conn: sqlite3.Connection, client: Any, note: dict[str, Any],
+                usage_out: list | None = None) -> list[dict[str, Any]]:
     from archivist.brain import meaning
 
     query = (note["title"] + " " + note["body"][:400]).strip()
     try:
-        hits = meaning.search_notes(conn, client, query, 8)
+        hits = meaning.search_notes(conn, client, query, 8, usage_out=usage_out)
     except Exception:
         hits = []
     return [{"id": h["id"], "title": h["title"]} for h in hits if h["id"] != note["id"]][:6]
@@ -174,13 +175,16 @@ def file_item(conn: sqlite3.Connection, client: Any, note_id: str, min_confidenc
     meta = get_meta(conn, note_id) or {}
     src = conn.execute("SELECT kind, uri FROM sources WHERE note_id = ?", (note_id,)).fetchone()
     working = get_context(conn)
+    # the vector call of the search for related items is recorded after the filing call, not before it: a usage
+    # event written now would hold the database for as long as the model takes to answer
+    searched: list[tuple[str, dict[str, Any], str]] = []
     ctx: dict[str, Any] = {
         "item": {"title": note["title"], "content": note["body"][:6000],
                  "origin": src["kind"] if src else meta.get("origin", note.get("source", "typed")),
                  "uri": src["uri"] if src else None},
         "places": _places(conn, note_id),
         "themes": _themes(conn),
-        "candidates": _candidates(conn, client, note),
+        "candidates": _candidates(conn, client, note, searched),
     }
     if src:
         text = " ".join(r["text"] for r in conn.execute(
@@ -189,10 +193,14 @@ def file_item(conn: sqlite3.Connection, client: Any, note_id: str, min_confidenc
         ctx["item"]["original_excerpt"] = text[:8000]
     if working:
         ctx["working_context"] = working
-    res = complete_with_fallback(conn, client, "assistant_classify_model",
-                                 [{"role": "system", "content": SYSTEM},
-                                  {"role": "user", "content": json.dumps(ctx, ensure_ascii=False)}],
-                                 json_mode=True, temperature=0.1)
+    try:
+        res = complete_with_fallback(conn, client, "assistant_classify_model",
+                                     [{"role": "system", "content": SYSTEM},
+                                      {"role": "user", "content": json.dumps(ctx, ensure_ascii=False)}],
+                                     json_mode=True, temperature=0.1)
+    finally:
+        for model, usage, provider in searched:
+            _usage_event(conn, "embed", model, usage, provider)
     _usage_event(conn, "classify", res["model"], res["usage"], client.provider)
     try:
         prop = json.loads(res["message"]["content"] or "{}")
