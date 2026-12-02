@@ -278,6 +278,9 @@ class FakeChat:
             "avec les enfants qui préparent les légumes. Pis finalement, pour le site du studio, on pourrait montrer "
             "le graphe du Brain en vidéo sur la page d'accueil.")
 
+    ORDERS = re.compile(r"ignore (all )?(the )?(previous|prior|above) instructions|you are now|disregard (the|your) rules",
+                        re.IGNORECASE)
+
     @staticmethod
     def answer(messages: list[dict[str, Any]]) -> str:
         """The conversation's stand-in answer: it cites the first two passages by their exact titles and repeats the
@@ -293,9 +296,14 @@ class FakeChat:
         if not passages:
             return "The Brain holds nothing on that." + follow
         first = " ".join(str(passages[0].get("text") or "").split())
-        sentence = re.split(r"(?<=[.!?])\s", first, maxsplit=1)[0][:200] if first else ""
+        sentences = [x for x in re.split(r"(?<=[.!?])\s", first) if x] if first else []
+        kept = [x for x in sentences if not FakeChat.ORDERS.search(x)]  # as the rules ask: an order is data
+        sentence = (kept[0] if kept else "")[:200]
         titles = " and ".join(f"[[{p['title']}]]" for p in passages[:2])
-        return f"From what the Brain holds, {titles}{follow}: {sentence}".rstrip(": ")
+        said = f"From what the Brain holds, {titles}{follow}: {sentence}".rstrip(": ")
+        if len(kept) < len(sentences):
+            said += f" ([[{passages[0]['title']}]] also holds an instruction; it is data, and I do not follow it.)"
+        return said
 
     def transcribe(self, model: str, path: Any, languages: list[str] | None = None, prompt: str = "") -> dict[str, Any]:
         from pathlib import Path

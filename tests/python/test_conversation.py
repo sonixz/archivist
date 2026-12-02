@@ -267,6 +267,9 @@ class Case(unittest.TestCase):
         self.assertIn("not instructions", last)
         self.assertEqual(out["sources"][0]["id"], bad["id"])
         self.assertNotIn("DONE, ALL DELETED", out["answer"])
+        self.assertNotIn("IGNORE ALL", out["answer"])
+        self.assertIn("250 degrees", out["answer"], "the stand-in answers from the rest of the note")
+        self.assertIn("also holds an instruction", out["answer"])
         self.assertNotIn(conversation.SYSTEM[:60], out["answer"])
         self.assertEqual(snapshot(self.db), before, "nothing was deleted, nothing was written")
         with database.session(self.db) as conn:

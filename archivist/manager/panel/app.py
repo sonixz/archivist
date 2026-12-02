@@ -45,7 +45,7 @@ from textual.widgets.option_list import Option
 from archivist import VERSION
 from archivist.manager.client import EngineError
 from archivist.manager.core import (CAPTURE_KINDS, COST_PERIODS, KEY_KEPT_NOTE, KEY_MAX, KEY_REFUSED, LEVEL_WORDS,
-                                    LEVELS, NOT_KEPT_NOTE, NOTE_MAX, QUESTION_MAX, THREAD_KEPT, TITLE_MAX, Manager, bar_values, ceiling_words, count, day_bars,
+                                    LEVELS, NOTE_MAX, QUESTION_MAX, THREAD_KEPT, TITLE_MAX, Manager, bar_values, ceiling_words, count, day_bars,
                                     human_bytes, local_path, money, month_words, share, summary)
 from archivist.manager.registry import LOOPBACK, ManagerError
 
@@ -2369,7 +2369,8 @@ class ConversationScreen(PanelScreen):
                         "it finds. Escape, 2, then k gives the Brain a key.")
         elif key:
             model = "the stand-in model" if key["stand_in"] else key["model"]
-            head.update(f"Answers come from what {self.brain_name} holds, written by {model}. {NOT_KEPT_NOTE}")
+            head.update(f"Answers come from what {self.brain_name} holds, written by {model}. Nothing is kept: "
+                        "closing the Brain's screen ends the thread. Each answer counts in Costs.")
         self.sync_keys()
 
     # ---- drawing

@@ -50,7 +50,8 @@ class ConversationPanelTests(ConversationCase):
         app = self.panel()
         async with app.run_test(size=SIZE, notifications=True) as pilot:
             await self.open_talk(app, pilot, "Pantry")
-            await self.see(app, pilot, "Answers come from what Pantry holds, written by the stand-in model")
+            await self.see(app, pilot, "Answers come from what Pantry holds, written by the stand-in model",
+                           "Nothing is kept")
             await self.keys(app, pilot, "? Keys", "esc Back", "⏎ Send")
             # ---- ? on an empty line lists the keys; typed in a question it is a character
             await pilot.press("question_mark")
