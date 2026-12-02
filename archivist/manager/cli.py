@@ -8,6 +8,8 @@
     archivist key status PROJECT | set PROJECT | test PROJECT | remove PROJECT | model PROJECT [NAME]
     archivist places PROJECT          the places of a Brain by kind (projects, areas, resources, archives)
     archivist items list PROJECT [--place NAME] [--page N] | show PROJECT ID | search PROJECT WORDS
+    archivist ask PROJECT "QUESTION"  one question to the archivist, answered from what the Brain holds
+    archivist chat PROJECT            a conversation with the archivist in this terminal
     archivist capture note PROJECT [--title T] [--text TEXT] | file PROJECT PATH | folder PROJECT PATH | url PROJECT ADDRESS
     archivist costs PROJECT [--days N] | ceiling PROJECT [AMOUNT|none]
                                       what a Brain's model calls cost, as an estimate; its monthly ceiling
@@ -29,6 +31,12 @@ priced with a table in the code. `archivist costs ceiling PROJECT 5` sets a mont
 `none` removes it, and without an amount it shows the one that is set. A ceiling warns at 80 and at 100 percent;
 it blocks nothing.
 
+`archivist ask` and `archivist chat` read the Brain and write nothing to it: the archivist answers from what the
+Brain holds, with the model chosen for filing, and names the items it rests on. Without a model key there is no
+answer, a sentence says why, and the items the search by words found are listed. `ask` exits 0 when answered, 1
+when not. In `chat`, /open N shows a source, /new starts a new thread, /quit or Ctrl+D ends it; the thread is not
+kept anywhere.
+
 `archivist key set` reads the model key from a prompt that does not show it, or from standard input when that is
 a pipe or a file. It is never an argument (an argument stays in the shell's history and in the list of processes),
 and no command prints it.
@@ -46,8 +54,8 @@ from typing import Any
 
 from archivist import VERSION
 from archivist.manager.client import EngineError
-from archivist.manager.core import (KEY_KEPT_NOTE, LEVEL_WORDS, LEVELS, Manager, bar_values, count, day_bars,
-                                    human_bytes, money, month_words, share)
+from archivist.manager.core import (KEY_KEPT_NOTE, LEVEL_WORDS, LEVELS, THREAD_KEPT, Manager, bar_values, count,
+                                    day_bars, human_bytes, money, month_words, share)
 from archivist.manager.registry import LOOPBACK, ManagerError
 
 MIN_COLUMNS, MIN_LINES = 80, 24
@@ -183,6 +191,13 @@ def build_parser() -> argparse.ArgumentParser:
          (("id",), {"help": "the item's id"}))
     leaf(items, "search", cmd_search, "Items found for some words (by meaning too when the Brain has a model).", project,
          (("words",), {"nargs": "+", "help": "the words to look for"}))
+
+    leaf(groups, "ask", cmd_ask, "One question to the archivist: it answers from what the Brain holds, with the "
+         "model chosen for filing, and lists the items it rests on. Reads only.", project,
+         (("question",), {"nargs": "+", "help": "the question (quote it, or give it as words)"}))
+    leaf(groups, "chat", cmd_chat, "A conversation with the archivist in this terminal: questions on standard input, "
+         "one per line; follow-ups keep the thread. /open N shows a source, /new starts again, /quit or Ctrl+D ends. "
+         "Reads only; the thread is not kept.", project)
 
     capture = groups.add_parser("capture", help="note, file, folder, url (give a Brain something to keep)").add_subparsers(metavar="what")
     leaf(capture, "note", cmd_capture_note, "A note: its text from standard input, or from --text. The archivist files it.",
@@ -476,6 +491,122 @@ def cmd_search(m: Manager, args: argparse.Namespace) -> int:
     return emit(args, out, head + "\n" + table(["ID", "TITLE", "PLACE", "FOUND BY", "WHERE"],
                                                [[r["id"], r["title"][:50], r["place"], r["match"], r["snippet"][:70]]
                                                 for r in out["results"]]))
+
+
+# ---------------------------------------------------------------------- the conversation
+MATCH_WORDS = {"meaning": "by meaning", "words": "by its words", "document": "in its document", "thread": "from before"}
+CHAT_HELP = ("Ask a question and press Enter. /open N shows source N of the last answer, /new starts a new thread, "
+             "/help shows this, /quit or Ctrl+D ends.")
+
+
+def wrap(text: str, indent: str = "") -> str:
+    import textwrap
+
+    width = max(40, min(shutil.get_terminal_size((100, 24)).columns, 100) - 1)
+    return "\n".join(textwrap.fill(p, width, initial_indent=indent, subsequent_indent=indent) if p.strip() else ""
+                     for p in str(text).splitlines())
+
+
+def answer_lines(a: dict[str, Any]) -> list[str]:
+    """An answer as the terminal shows it: the answer (or why there is none), its sources numbered with how each
+    was found (* when the answer cites it), and one line on the model and the estimate."""
+    lines = [wrap(a["answer"])] if a["answered"] else []
+    if a["notice"]:
+        lines.append(wrap(a["notice"]))
+    if a["sources"]:
+        lines += ["", "Sources" + (" (* cited in the answer)" if any(s["cited"] for s in a["sources"]) else "") + ":"]
+        for s in a["sources"]:
+            lines.append(f"{s['n']:>3}{'*' if s['cited'] else ' '} {s['title'][:60]} · {s['place'] or '-'} · "
+                         f"{MATCH_WORDS.get(s['match'], s['match'])} · {s['id']}")
+    elif a["answered"]:
+        lines += ["", "No item of the Brain matched the question."]
+    if a["answered"] and a["model"]:
+        lines.append(f"{a['model']} · {a['calls']} model call{'s' if a['calls'] != 1 else ''} · "
+                     f"estimate {money(a['estimated_cost_usd'])} · nothing was written to the Brain")
+    return lines
+
+
+def cmd_ask(m: Manager, args: argparse.Namespace) -> int:
+    a = m.ask(args.project, " ".join(args.question))
+    emit(args, a, "\n".join(answer_lines(a)))
+    return 0 if a["answered"] else 1
+
+
+def show_source(m: Manager, project: str, last: dict[str, Any] | None, which: str) -> str:
+    if not last or not last["sources"]:
+        return "No source to open: ask a question first."
+    if not which.isdigit() or not 1 <= int(which) <= len(last["sources"]):
+        return f"/open takes the number of a source, 1 to {len(last['sources'])}."
+    i = m.item(project, last["sources"][int(which) - 1]["id"])
+    return "\n".join([f"{i['title']}", f"Place: {i['place'] or '-'} · type: {i['type']} · id {i['id']}",
+                      f"Themes: {', '.join(i['themes'] or i['tags']) or '-'}", "", wrap(i["text"] or "(no text)")])
+
+
+def cmd_chat(m: Manager, args: argparse.Namespace) -> int:
+    """Questions from standard input, one a line, until /quit or the end of the input. A terminal gets a prompt
+    and a line that says the archivist is thinking; a pipe gets each question repeated, so the output reads as a
+    conversation."""
+    from archivist.manager.core import NOT_KEPT_NOTE
+
+    project = m.project(args.project)
+    tty = sys.stdin.isatty() and sys.stdout.isatty()
+    thread: list[dict[str, Any]] = []
+    last: dict[str, Any] | None = None
+    if not args.json:
+        print(f"A conversation with the archivist of {project.name}. {CHAT_HELP}\n{NOT_KEPT_NOTE}")
+    while True:
+        try:
+            if tty:
+                line = input("\nyou › ")
+            else:
+                line = sys.stdin.readline()
+                if not line:
+                    raise EOFError
+                line = line.rstrip("\n")
+                if not args.json and line.strip():
+                    print(f"\nyou › {line}")
+        except (EOFError, KeyboardInterrupt):
+            if not args.json:
+                print("\nThe conversation ends here; nothing of it was kept.")
+            return 0
+        text = line.strip()
+        if not text:
+            continue
+        if text.startswith("/"):
+            word, _, rest = text[1:].partition(" ")
+            word = word.lower()
+            if word in ("quit", "exit", "q"):
+                if not args.json:
+                    print("The conversation ends here; nothing of it was kept.")
+                return 0
+            if word == "new":
+                thread, last = [], None
+                said = "A new thread: the next question starts afresh."
+            elif word == "open":
+                try:
+                    said = show_source(m, args.project, last, rest.strip())
+                except (ManagerError, EngineError) as exc:
+                    said = f"That source could not be opened: {exc}"
+            else:
+                said = CHAT_HELP
+            print(json.dumps({"said": said}, ensure_ascii=False) if args.json else said)
+            continue
+        if tty:
+            print("… the archivist is thinking", end="\r", flush=True)
+        try:
+            a = m.ask(args.project, text, thread)
+        except (ManagerError, EngineError) as exc:
+            said = "the Brain is busy and did not answer in time: ask again in a moment" \
+                if isinstance(exc, EngineError) and exc.kind == "timeout" else str(exc)
+            print((" " * 30 + "\r") if tty else "", end="")
+            print(json.dumps({"error": said}, ensure_ascii=False) if args.json else f"No answer: {said}")
+            continue
+        if tty:
+            print(" " * 30, end="\r")
+        last = a
+        if a["answered"]:
+            thread = (thread + [a["turn"]])[-THREAD_KEPT:]
+        print(json.dumps(a, ensure_ascii=False) if args.json else "\narchivist › " + "\n".join(answer_lines(a)).lstrip())
 
 
 # ---------------------------------------------------------------------- capture

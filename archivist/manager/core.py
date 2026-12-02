@@ -46,8 +46,12 @@ ESTIMATE_NOTE = ("An estimate, not an invoice: the tokens the provider's answers
                  "in the code. Left out: calls that failed before an answer, calls whose model has no price in the "
                  "table (counted apart), and what only the provider knows (its rounding, cached or discounted "
                  "tokens, taxes).")
-FIXED_MODELS_NOTE = ("The model you chose files and summarises. Pictures are described by a small vision model and "
+FIXED_MODELS_NOTE = ("The model you chose files, summarises and answers your questions. Pictures are described by a small vision model and "
                      "vectors are made by a vector model, whatever the choice: they show as their own lines.")
+QUESTION_MAX = 2000                 # characters of a question (archivist.assistant.conversation.QUESTION_MAX); a test compares
+THREAD_KEPT = 6                     # turns of a thread sent with a question (the engine sends no more to the model)
+NOT_KEPT_NOTE = ("The conversation is not kept: the Brain writes nothing down, and closing it ends the thread. "
+                 "Each answer is one model call, counted in Costs as « conversation ».")
 NEXT_STEPS_NOTE = "A new Brain is empty until an agent proposes something: the archivist is the only door."
 
 
@@ -493,6 +497,34 @@ class Manager:
         else:
             note = "search by meaning is off (this Brain has no model): searching by words"
         return {"query": query, "meaning": model and ready, "note": note, "results": results}
+
+    def ask(self, ref: str, question: str, thread: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+        """A question to a Brain's archivist: it answers from what the Brain holds, with the items it rests on
+        (numbered, the ones the answer cites marked), using the model chosen for filing. `thread` is the turns
+        before, oldest first, as `turn` gives them back: the caller keeps it, the engine keeps nothing. Without a
+        model: no answer, a sentence that says why, and what the search by words found. Reads only."""
+        question = " ".join(clean_text(str(question or "")).split())
+        if not question:
+            raise ManagerError("a question needs some words")
+        if len(question) > QUESTION_MAX:
+            raise ManagerError(f"a question holds {QUESTION_MAX} characters at most (this one has {len(question)})")
+        project, c = self._running_client(ref)
+        sent = [{"question": str(t.get("question") or "")[:QUESTION_MAX], "answer": str(t.get("answer") or "")[:20_000],
+                 "sources": [str(i) for i in (t.get("sources") or [])][:30]}
+                for t in (thread or [])[-THREAD_KEPT:] if str(t.get("question") or "").strip()]
+        out = c.ask(question, sent)
+        sources = [{"n": int(s.get("n") or n), "id": s["id"], "title": s.get("title") or "", "place": s.get("place") or "",
+                    "type": s.get("type") or "", "match": s.get("match") or "words", "cited": bool(s.get("cited")),
+                    "updated": s.get("updated") or "", "excerpt": s.get("excerpt") or ""}
+                   for n, s in enumerate(out.get("sources") or [], 1)]
+        answered = bool(out.get("answered"))
+        return {"brain": project.slug, "name": project.name, "question": out.get("question") or question,
+                "answered": answered, "answer": out.get("answer") if answered else None, "notice": out.get("notice"),
+                "model": out.get("model"), "searched": out.get("searched") or {}, "sources": sources,
+                "calls": int(out.get("calls") or 0), "estimate": True,
+                "estimated_cost_usd": float(out.get("estimated_cost_usd") or 0.0),
+                "turn": {"question": out.get("question") or question, "answer": out.get("answer") or "",
+                         "sources": [s["id"] for s in sources]}}
 
     def next_steps(self, ref: str) -> dict[str, Any]:
         """What a Brain still lacks before it holds anything: a model, a user, an agent that connected. For the

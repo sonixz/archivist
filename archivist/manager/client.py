@@ -18,6 +18,7 @@ DEFAULT_TIMEOUT_S = 4.0
 LONG_TIMEOUT_S = 30.0     # the provider's answer to a key check (the engine itself gives it ten seconds)
 BACKUP_TIMEOUT_S = 300.0  # writing, checking or restoring a backup of a large Brain
 CAPTURE_TIMEOUT_S = 180.0  # the engine reads a document, asks the model for a summary, then for a place
+ASK_TIMEOUT_S = 180.0      # a search, then the model's answer; an engine busy filing answers late
 KEY_FIELDS = ("configured", "source", "model", "provider")  # what is kept of the engine's answers about the key
 
 
@@ -193,6 +194,11 @@ class EngineClient:
 
     def usage(self, day: str = "") -> dict[str, Any]:
         return self.call("GET", "/assistant/usage" + (f"?day={urllib.parse.quote(day)}" if day else ""))
+
+    def ask(self, question: str, thread: list[dict[str, Any]]) -> dict[str, Any]:
+        """A question answered by the archivist from what the Brain holds, with its sources. The thread is the
+        turns before, oldest first. The engine writes nothing but its usage events."""
+        return self.call("POST", "/assistant/ask", {"question": question, "thread": thread}, timeout=ASK_TIMEOUT_S)
 
     def costs(self, days: int = 30) -> dict[str, Any]:
         """The usage of the last `days` days (UTC), summed by the engine: by day, by kind, by model, the month under

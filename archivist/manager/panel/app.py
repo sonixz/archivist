@@ -1344,7 +1344,7 @@ def costs_text(c: dict[str, Any]) -> Text:
     else:
         text.append("No model call in this range: nothing to break down.\n")
     if c["can_file"] and not c["stand_in"]:
-        text.append(f"The archivist files and summarises with {c['files_with']} (tab 2, m changes it).\n", style="dim")
+        text.append(f"Files, summarises and answers with {c['files_with']} (tab 2, m changes it).\n", style="dim")
     text.append(c["note"] + "\n" + c["models_note"] + "\n", style="dim")
     text.append(f"Prices read on {c['prices']['read']}, kept in {c['prices']['source']}.", style="dim")
     return text
