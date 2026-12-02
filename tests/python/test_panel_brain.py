@@ -124,7 +124,7 @@ class KeyPanelTests(PanelCase):
                                    "Kept in", "a file only you can read; the manager never opens it")
             self.assertEqual(len(self.stub.checks), asked + 1, "the Escape before asked the provider nothing")
             self.assertIn(str(Path(p.folder) / "secrets")[:50], shown)
-            shown = await self.see(app, pilot, "0 items in the Inbox", "1 model call")
+            shown = await self.see(app, pilot, "0 items in the Inbox", "1 filing · ")
             self.assertEqual(m.project("keyed").pid, pid, "the same engine: no restart")
             await self.see(app, pilot, "classé dans")  # the receipt of the filing, in the list below
             await self.keys(app, pilot, "k Model key", "c Test key", "d Remove key", "m Model")

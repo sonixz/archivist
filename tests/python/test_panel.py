@@ -177,7 +177,7 @@ class WholePathTests(PanelCase):
             self.assertNotIn("Latest items", shown, "no empty table on a Brain that holds nothing (Loop 004)")
             self.assertIsInstance(app.screen, BrainScreen)
             await self.keys(app, pilot, "esc Back")
-            await self.keys(app, pilot, "1-7 Tabs")
+            await self.keys(app, pilot, "1-8 Tabs")
             await pilot.press("3")
             shown = await self.see(app, pilot, "Address for an agent", f"http://127.0.0.1:{project.port}/mcp",
                                    "keeps the last fifty calls in memory only")
@@ -283,7 +283,7 @@ class WholePathTests(PanelCase):
             shown = await self.see(app, pilot, "1 items", "Quarterly review notes")
             self.assertIsInstance(app.screen, BrainScreen)
             await pilot.press("2")
-            await self.see(app, pilot, "Latest filings", "rejected by the user", "1 model call")
+            await self.see(app, pilot, "Latest filings", "rejected by the user", "1 filing · ")
             await pilot.press("3")
             await self.see(app, pilot, "propose_item", "Test agent", "Kept")
             await pilot.press("5")

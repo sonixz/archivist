@@ -1,5 +1,5 @@
 """The panel: Brains (the projects), Environment, and inside a Brain the tabs Overview, Archivist, MCP, Access,
-Journal, Library and Data, plus the proposals that wait.
+Journal, Library, Data and Costs, plus the proposals that wait.
 
 Rules of this file:
 - every call to the manager or to an engine runs in a worker thread, with the manager's timeouts; the screen only
@@ -12,6 +12,8 @@ Rules of this file:
   is counted first and taken only after a yes. What was typed or read is never put in a notification or kept;
 - the model key is typed in a field that shows dots, goes to the manager and from there to the Brain's engine, and
   is kept by nothing here: no attribute, no notification, no screen ever holds it afterwards;
+- a cost is always shown with the word « estimate »: the Costs tab (key 8) and the list of Brains show the engine's
+  own sums of its usage events, priced with a table in the code. The monthly ceiling warns; it blocks nothing;
 - every screen's first key is « ? »: it lists all the keys of the screen, for a terminal too narrow to show them;
 - an engine's owner token never comes here: the manager returns none. A user's token is shown once, in a dialog,
   and kept nowhere by the panel;
@@ -39,8 +41,9 @@ from textual.widgets.option_list import Option
 
 from archivist import VERSION
 from archivist.manager.client import EngineError
-from archivist.manager.core import (CAPTURE_KINDS, KEY_KEPT_NOTE, KEY_MAX, KEY_REFUSED, LEVEL_WORDS, LEVELS, NOTE_MAX,
-                                    TITLE_MAX, Manager, human_bytes, summary)
+from archivist.manager.core import (CAPTURE_KINDS, COST_PERIODS, KEY_KEPT_NOTE, KEY_MAX, KEY_REFUSED, LEVEL_WORDS,
+                                    LEVELS, NOTE_MAX, TITLE_MAX, Manager, bar_values, ceiling_words, count, day_bars,
+                                    human_bytes, money, month_words, share, summary)
 from archivist.manager.registry import LOOPBACK, ManagerError
 
 STATE_MARKS = {"running": "● running", "busy": "◐ busy", "starting": "◌ starting", "stopped": "○ stopped",
@@ -49,7 +52,7 @@ STATE_MARKS = {"running": "● running", "busy": "◐ busy", "starting": "◌ st
 STATE_COLOURS = {"running": "text-success", "busy": "text-warning", "starting": "text-warning", "failed": "text-error"}
 CALLS_NOTE = ("The engine keeps the last fifty calls in memory only: nothing is written to disk, and stopping "
               "the Brain empties this list.")
-COST_NOTE = "an estimate from the engine's own price table, not an invoice"
+COST_NOTE = "an estimate from the engine's own price table, not an invoice · more: 8"
 
 CSS = """
 Screen { background: $surface; color: $text; }
@@ -106,6 +109,18 @@ ModalScreen { align: center middle; background: $background 60%; }
 #capture-said { height: auto; color: $text-error; }
 #run-status { height: auto; }
 #run-items { height: auto; max-height: 8; margin: 1 0 0 0; }
+#month { height: auto; margin: 1 1 0 1; color: $text-muted; display: none; }
+#month.shown { display: block; }
+#month.warn { color: $text; background: $warning-muted; padding: 0 1; }
+#month.over { color: $text; background: $error-muted; padding: 0 1; }
+#costs-scroll { height: 1fr; margin: 0 1; }
+#costs-said { height: auto; margin: 1 0 0 0; padding: 0 1; background: $warning-muted; display: none; }
+#costs-said.shown { display: block; }
+#costs-said.over { background: $error-muted; }
+#costs-text { height: auto; margin: 1 0 0 0; }
+#costs-done { height: auto; margin: 1 0 0 0; padding: 0 1; background: $success-muted; display: none; }
+#costs-done.shown { display: block; }
+#costs-done.bad { background: $error-muted; }
 """
 
 
@@ -933,6 +948,7 @@ class BrainsScreen(PanelScreen):
             yield Static("", id="g-archivist", classes="card")
             yield Static("", id="g-waiting", classes="card last")
         yield Static("", id="empty")
+        yield Static("", id="month")
         table = DataTable(id="brains", cursor_type="row", zebra_stripes=True)
         table.add_column("Brain", width=20, key="name")
         table.add_column("State", width=11, key="state")
@@ -940,6 +956,7 @@ class BrainsScreen(PanelScreen):
         table.add_column("Items", width=6, key="items")
         table.add_column("Inbox", width=6, key="inbox")
         table.add_column("Waiting", width=8, key="waiting")
+        table.add_column("Estimate", width=11, key="month")  # of the month under way: the line above the table says so
         table.add_column("Memory", width=9, key="memory")
         table.add_column("Up", width=6, key="up")
         yield table
@@ -956,7 +973,8 @@ class BrainsScreen(PanelScreen):
         rows, model = data["rows"], data["model"]
         for r in rows:
             if r["items"] is not None:
-                self.last[r["slug"]] = {k: r[k] for k in ("items", "inbox", "proposals_waiting", "model")}
+                self.last[r["slug"]] = {k: r[k] for k in ("items", "inbox", "proposals_waiting", "model", "month_estimate_usd",
+                                                          "ceiling_usd", "ceiling_level", "ceiling_percent")}
             elif r["state"] == "busy" and r["slug"] in self.last:
                 r.update(self.last[r["slug"]])  # busy: its last figures stay on the screen
         self.rows, self.adoptable = rows, data["adoptable"]
@@ -978,9 +996,13 @@ class BrainsScreen(PanelScreen):
         n = s["proposals_waiting"]
         waiting = f"{plural(n, 'proposal')} wait{'s' if n == 1 else ''}\n[b]p[/b] to see {'it' if n == 1 else 'them'}" if n else "nothing waits\n "
         self.query_one("#g-waiting", Static).update(f"[b]Waiting for you[/b]\n{waiting}")
+        month = self.query_one("#month", Static)
+        said = month_words(s)
+        month.update(Text(said + (" · not an invoice" if said else "")))
+        month.set_classes(("shown " if said else "") + ("over" if s["over_ceiling"] else "warn" if s["near_ceiling"] else ""))
         table = self.query_one("#brains", DataTable)
         fill(table, [(r["slug"], [r["name"], self.state_cell(r["state"]), f"{r['address']}:{r['port']}", number(r["items"]),
-                                  number(r["inbox"]), number(r["proposals_waiting"]),
+                                  number(r["inbox"]), number(r["proposals_waiting"]), self.month_cell(r),
                                   human_bytes(r["memory_bytes"]) if r["memory_bytes"] else "-", duration(r["uptime_s"])])
                      for r in rows])
         empty = self.query_one("#empty", Static)
@@ -1004,6 +1026,15 @@ class BrainsScreen(PanelScreen):
         key = selected_key(self.query_one("#brains", DataTable))
         return next((r for r in self.rows if r["slug"] == key), None)
 
+    def month_cell(self, r: dict[str, Any]) -> Text:
+        """The month's estimate of one Brain; marked when it is near (!) or over (!!) its ceiling."""
+        if r.get("month_estimate_usd") is None:
+            return Text("-")
+        level = r.get("ceiling_level")
+        colour = self.app.get_css_variables().get({"warning": "text-warning", "over": "text-error"}.get(level or "", ""), "")
+        mark = {"warning": " !", "over": " !!"}.get(level or "", "")
+        return Text(money(r["month_estimate_usd"]).replace("under ", "<") + mark, style=colour if colour.startswith("#") else "")
+
     def show_detail(self) -> None:
         r = self.current()
         detail = self.query_one("#detail", Static)
@@ -1019,6 +1050,10 @@ class BrainsScreen(PanelScreen):
             lines.append(f"Note: {r['note']}")
         if r["state"] in ("stopped", "failed") and not r["note"]:
             lines.append("Press s to start it." if r["state"] == "stopped" else "Press s to try again.")
+        if r.get("month_estimate_usd") is not None:  # last: a note about the Brain's state comes before its month
+            words = ceiling_words({"monthly_usd": r["ceiling_usd"], "percent": r["ceiling_percent"],
+                                   "level": r["ceiling_level"], "warn_at": 80}, {"estimated_cost_usd": r["month_estimate_usd"]})
+            lines.append(words[:1].upper() + words[1:])
         detail.update(Text("\n".join(lines)))
 
     def on_data_table_row_highlighted(self, _event: DataTable.RowHighlighted) -> None:
@@ -1180,7 +1215,7 @@ class EnvironmentScreen(PanelScreen):
 
 # ---------------------------------------------------------------------- inside a Brain
 TABS = (("overview", "Overview"), ("archivist", "Archivist"), ("mcp", "MCP"), ("access", "Access"), ("journal", "Journal"),
-        ("library", "Library"), ("data", "Data"))
+        ("library", "Library"), ("data", "Data"), ("costs", "Costs"))
 RESTORE_NOTE = ("r restores: what this Brain holds is replaced by what the backup held. The engine checks the backup, then "
                 "keeps a safety copy of the present content (kind « before-restore »), which can be restored in turn. "
                 "« Notes » counts everything written in a backup, the first-run guide and archived items included.")
@@ -1227,12 +1262,73 @@ def steps_text(st: dict[str, Any]) -> Text:
     return text
 
 
+def costs_text(c: dict[str, Any]) -> Text:
+    """The Costs tab as text: what the range cost, the month against its ceiling, a bar per day, the kinds, the
+    models, and what the estimate leaves out. Nothing here is wider than 78 characters. Every amount stands next
+    to the word « estimate »."""
+    r, t, m, ceiling = c["range"], c["total"], c["month"], c["ceiling"]
+    span = dict(COST_PERIODS).get(r["days"], f"the last {r['days']} days")
+    whole = t["estimated_cost_usd"]
+    text = Text()
+    text.append("Estimate, not an invoice", style="bold")
+    short = {1: "today", 7: "7 days", 30: "30 days"}
+    text.append(" · " + " · ".join(f"[{short[days]}]" if days == r["days"] else short[days] for days, _ in COST_PERIODS)
+                + " · w changes the range\n")
+    rows = [("Estimate", f"{money(whole)} for {span} · {plural(t['calls'], 'model call')}"),
+            ("Tokens", f"{count(t['prompt_tokens'])} read · {count(t['completion_tokens'])} written")]
+    if c["stand_in"] and not whole:
+        rows.append(("", "the stand-in model: calls counted, no price applied"))
+    rows.append(("Per item filed", f"estimate {money(c['per_item_usd'])} on average · {plural(c['items_filed'], 'item')} filed"
+                 if c["items_filed"] else "no item filed in this range"))
+    rows.append(("No price", f"{plural(t['unpriced'], 'call')}"
+                 + (": their model is not in the price table, they add nothing" if t["unpriced"] else "")))
+    if ceiling["monthly_usd"] is None:
+        month = f"estimate {money(m['estimated_cost_usd'])} · no ceiling: g sets one"
+    else:
+        month = (f"estimate {money(m['estimated_cost_usd'])} of a {money(ceiling['monthly_usd'])} ceiling · "
+                 f"{ceiling['percent']:.0f}% · g changes it")
+    rows.append((f"Month {m['month']}", month))
+    values, measure = bar_values(c["by_day"])
+    wide = 1 if r["days"] > 14 else 3
+    bars = "".join(ch * wide for ch in day_bars(c["by_day"]))
+    if any(values):
+        top = max(c["by_day"], key=lambda d: (d["estimated_cost_usd"], d["calls"]))
+        tallest = f"estimate {money(top['estimated_cost_usd'])}" if measure == "estimate" else plural(top["calls"], "call")
+        rows.append(("Per day", bars))
+        rows.append(("", f"a bar a day, oldest first · tallest {top['day'][5:]}: {tallest}"))
+    else:
+        rows.append(("Per day", bars + "  no call in this range"))
+    text.append_text(facts(rows, 16))
+
+    def line(name: str, k: dict[str, Any], width: int, last: str) -> str:
+        return (f"{name:<{width}}{count(k['calls']):>6}{count(k['prompt_tokens']):>11}{count(k['completion_tokens']):>9}"
+                f"{money(k['estimated_cost_usd']).replace('under ', '<'):>10}{last:>7}\n")
+
+    if c["by_kind"]:
+        head = f"{'Calls':>6}{'Read':>11}{'Written':>9}{'Estimate':>10}{'Share':>7}\n"
+        text.append(f"{'By kind of use':<24}" + head, style="bold")
+        for k in c["by_kind"]:
+            text.append(line(k["kind"], k, 24, share(k["estimated_cost_usd"], whole)))
+        text.append(line("total", t, 24, share(whole, whole)), style="dim")
+        text.append(f"{'By model':<24}" + head, style="bold")
+        for k in c["by_model"]:
+            text.append(line(k["model"][:23], k, 24, share(k["estimated_cost_usd"], whole) if k["priced"] else "no price"))
+    else:
+        text.append("No model call in this range: nothing to break down.\n")
+    if c["can_file"] and not c["stand_in"]:
+        text.append(f"The archivist files and summarises with {c['files_with']} (tab 2, m changes it).\n", style="dim")
+    text.append(c["note"] + "\n" + c["models_note"] + "\n", style="dim")
+    text.append(f"Prices read on {c['prices']['read']}, kept in {c['prices']['source']}.", style="dim")
+    return text
+
+
 class BrainScreen(PanelScreen):
     BINDINGS = [ALL_KEYS, Binding("escape", "back", "Back"),
-                Binding("1", "tab('overview')", "Tabs", key_display="1-7"), Binding("2", "tab('archivist')", show=False),
+                Binding("1", "tab('overview')", "Tabs", key_display="1-8"), Binding("2", "tab('archivist')", show=False),
                 Binding("3", "tab('mcp')", show=False), Binding("4", "tab('access')", show=False),
                 Binding("5", "tab('journal')", show=False), Binding("6", "tab('library')", show=False),
-                Binding("7", "tab('data')", show=False),
+                Binding("7", "tab('data')", show=False), Binding("8", "tab('costs')", show=False),
+                Binding("w", "period", "Today, 7 or 30 days"), Binding("g", "ceiling", "Monthly ceiling"),
                 Binding("a", "capture", "Capture"),
                 Binding("n", "new_user", "New user"), Binding("t", "trusted", "Trusted"),
                 Binding("l", "level", "Level"), Binding("v", "revoke", "Revoke"),
@@ -1260,6 +1356,8 @@ class BrainScreen(PanelScreen):
         self.lib_shown: Any = None
         self.backups: list[dict[str, Any]] = []
         self.checked: dict[str, dict[str, Any]] = {}  # backups checked from this screen: id → {ok, problems, at}
+        self.cost_days = 30                    # the range the Costs tab shows: today, 7 days or 30 days
+        self.costs: dict[str, Any] = {}        # what the Costs tab last read
 
     def compose(self) -> ComposeResult:
         yield from self.top()
@@ -1368,6 +1466,11 @@ class BrainScreen(PanelScreen):
                 t.add_column("Checked", width=40)
                 yield t
                 yield Static(RESTORE_NOTE, classes="note")
+            with TabPane("Costs", id="costs"):
+                with VerticalScroll(id="costs-scroll"):
+                    yield Static("", id="costs-done")
+                    yield Static("", id="costs-said")
+                    yield Static("", id="costs-text")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -1390,6 +1493,7 @@ class BrainScreen(PanelScreen):
     def before_read(self) -> None:
         self._reading_tab = self.tab
         self._reading_lib = dict(self.lib)
+        self._reading_days = self.cost_days
 
     def fetch(self) -> dict[str, Any]:
         m = self.manager
@@ -1418,9 +1522,11 @@ class BrainScreen(PanelScreen):
                 data["library"] = self.fetch_library(self._reading_lib)
             elif tab == "data":
                 data["data"] = m.data(self.slug)
+            elif tab == "costs":
+                data["costs"] = m.costs(self.slug, self._reading_days)
             if tab == "mcp":
                 data["waiting"] = data["status"]["pending"]
-            elif tab in ("access", "journal", "library", "data"):
+            elif tab in ("access", "journal", "library", "data", "costs"):
                 data["waiting"] = c.mcp_status()["pending"]
         except EngineError as exc:
             if exc.kind != "timeout":
@@ -1510,8 +1616,9 @@ class BrainScreen(PanelScreen):
         else:
             last = " ".join(str(filing.get("last") or "").split())
             now = "idle" + (f" · last: {last[:58]}{'…' if len(last) > 58 else ''}" if last else "")
-        cost = f"{plural(usage['calls'], 'model call')} · {usage['prompt_tokens']} + {usage['completion_tokens']} tokens · " \
-               f"estimated cost ${usage['estimated_cost_usd']:.4f}"
+        # every call of the day is counted, the vectors too: the filings are named apart, they are what one waits for
+        cost = f"{plural((usage.get('by_kind') or {}).get('classify', 0), 'filing')} · {plural(usage['calls'], 'model call')} · " \
+               f"{usage['prompt_tokens']} + {usage['completion_tokens']} tokens · estimated cost ${usage['estimated_cost_usd']:.4f}"
         if usage.get("unpriced"):
             cost += f" ({usage['unpriced']} without a known price)"
         rows = [("Archivist", "can file what agents propose" if key["can_file"] else
@@ -1735,12 +1842,29 @@ class BrainScreen(PanelScreen):
     def mark_checked(self, b: dict[str, Any]) -> None:
         self.checked[b["id"]] = {"ok": b["verified"], "problems": b["problems"], "at": time.strftime("%H:%M:%S")}
 
+    # -------------------------------------------------------------- the Costs
+    def show_costs(self, data: dict[str, Any]) -> None:
+        c = data["costs"]
+        if c["range"]["days"] != self.cost_days:
+            return  # read for a range the person has already left
+        self.costs = c
+        said = self.query_one("#costs-said", Static)
+        level = c["ceiling"]["level"]
+        if level in ("warning", "over"):
+            said.update(Text(c["ceiling"]["words"] + ". g changes the ceiling."))
+            said.set_classes("shown " + ("over" if level == "over" else ""))
+        else:
+            said.set_classes("")
+        self.query_one("#costs-text", Static).update(costs_text(c))
+
     # -------------------------------------------------------------- keys
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         if not self.is_mounted:
             return True
         state = self.state.get("state")
         tab, running = self.tab, state == "running"
+        if action in ("period", "ceiling"):
+            return tab == "costs" and running
         if action in ("new_user", "trusted", "level", "revoke"):
             if tab != "access" or not running:
                 return False
@@ -1791,6 +1915,9 @@ class BrainScreen(PanelScreen):
         if self.tab == "library":
             wanted = {"places": "#lib-places", "items": "#lib-items", "item": "#item-view"}[self.lib["level"]]
             self.query_one(wanted).focus()
+            return
+        if self.tab == "costs":
+            self.query_one("#costs-scroll").focus()  # ↑ ↓ scroll it in a short terminal
             return
         tables = self.query(f"#{self.tab} DataTable")
         if tables:
@@ -1912,6 +2039,47 @@ class BrainScreen(PanelScreen):
                          lambda st: self.notify(f"The archivist now files with {st['model']}."), doing="Could not change the model")
         self.app.push_screen(Choose("The model that files (those the engine has a price for)",
                                     [(k, k) for k in self.key.get("choices") or []], current), chosen)
+
+    # ---- Costs: the range shown, and the monthly ceiling
+    def action_period(self) -> None:
+        days = [d for d, _ in COST_PERIODS]
+        self.cost_days = days[(days.index(self.cost_days) + 1) % len(days)]
+        self._loading = False
+        self.reload()
+
+    def say_cost(self, text: str, mood: str = "") -> None:
+        """What the last change of the ceiling answered, in one line at the top of the tab."""
+        line = self.query_one("#costs-done", Static)
+        line.update(Text(text))
+        line.set_classes("shown " + mood)
+
+    @work(thread=True, group="ceiling")
+    def ceiling_action(self, amount: str) -> None:
+        try:
+            out = self.manager.set_ceiling(self.slug, amount)
+        except (ManagerError, EngineError) as exc:
+            reason = "the Brain is busy and did not answer in time: try again in a moment" \
+                if isinstance(exc, EngineError) and exc.kind == "timeout" else str(exc)
+            self.from_thread(self.say_cost, f"The ceiling was not changed: {reason}", "bad")
+        else:
+            set_to = out["ceiling"]["monthly_usd"]
+            self.from_thread(self.say_cost, ("The monthly ceiling is removed. " if set_to is None else
+                                             f"The monthly ceiling is {money(set_to)}. ")
+                             + "A ceiling warns at 80% and at 100% of the month's estimate; nothing is blocked.")
+        self._loading = False
+        self.from_thread(self.reload)
+
+    def action_ceiling(self) -> None:
+        now = (self.costs.get("ceiling") or {}).get("monthly_usd")
+
+        def typed(amount: str | None) -> None:
+            if amount:
+                self.ceiling_action(amount)
+        self.app.push_screen(Ask(f"Monthly ceiling for {self.NAME}",
+                                 (f"Now: {money(now)} a month. " if now else "Now: no ceiling. ")
+                                 + "Dollars for one calendar month, for example 5, then Enter. « none » removes it.\n"
+                                 "The panel warns when the month's estimate passes 80% and 100% of it. "
+                                 "A warning only: nothing is blocked.", placeholder="for example: 5"), typed)
 
     # ---- Capture: what the owner gives this Brain
     def action_capture(self) -> None:
