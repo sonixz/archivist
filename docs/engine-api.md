@@ -101,6 +101,8 @@ came over from the desktop app as they were, and the manager uses only a few of 
 |---|---|
 | `GET /assistant/status` | whether a model is configured, the provider, the settings |
 | `GET /assistant/usage?day=YYYY-MM-DD` | the day's model calls, tokens and estimated cost, in UTC; an estimate from a price table in the code, not an invoice |
+| `GET /assistant/costs?days=N&until=YYYY-MM-DD` | the same sums over a range of days (1 to 366, ending today or on `until`, UTC): `total`, `by_day` (every day, a day with no call as zeros), `by_kind`, `by_model`, `items_filed`, `per_item_usd`, the calls with no price (`unpriced`), the calendar `month` under way, the `ceiling`, and `prices` (the table and the day it was read). Read only; one query reads the events of the range |
+| `PUT /assistant/costs/ceiling` | body `monthly_usd`: an amount above 0 (at most 100000), or `null` for none. Kept in the settings table. It is only compared with the month's estimate to warn (`level`: `none`, `ok`, `warning` from 80 percent, `over` from 100): no call is refused because of it |
 | `PATCH /assistant/settings` | the models and a few settings |
 | `POST /assistant/classify/{item id}` | the archivist files one item |
 | `GET /assistant/actions?limit=` | the journaled actions |

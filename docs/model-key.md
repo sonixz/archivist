@@ -15,9 +15,9 @@ Read in the code of this repository (`archivist/assistant/llm.py`, `archivist/as
 | Use | When | Model | Call |
 |---|---|---|---|
 | File an item: place, themes, links | each proposal approved, each capture | `gpt-6-sol`, or the one you chose; `gpt-4o-mini` if that one fails | `POST /v1/chat/completions` |
-| Summarise a document | each file or web page captured | `gpt-4o` (fixed today, whatever model you chose) | `POST /v1/chat/completions` |
-| Vectors, for search by meaning and related items | each item, each document | `text-embedding-3-small` | `POST /v1/embeddings` |
-| Describe a picture | a captured image | `gpt-4o-mini` | `POST /v1/chat/completions` |
+| Summarise a document | each file or web page captured | the same model as the filing: the one you chose, with the same fallback | `POST /v1/chat/completions` |
+| Vectors, for search by meaning and related items | each item, each document, and each search by meaning (the words searched) | `text-embedding-3-small` | `POST /v1/embeddings` |
+| Describe a picture, or read a scanned page when no local reader can | a captured image | `gpt-4o-mini` | `POST /v1/chat/completions` |
 | Check the key | when you save or test it | the filing model | `GET /v1/models/{model}` (free) |
 | List the models the key may use | when you change the model | | `GET /v1/models` (free) |
 
@@ -37,12 +37,13 @@ leaves, except the fetch of a web address you capture.
 
    A key restricted to something else is refused or half-works: the check passes and the
    filing fails, or the reverse.
-4. **If the project limits which models may be used**, allow the four of the table:
-   `gpt-6-sol`, `gpt-4o-mini`, `gpt-4o`, `text-embedding-3-small`. If you pick another filing
+4. **If the project limits which models may be used**, allow the three of the table:
+   `gpt-6-sol`, `gpt-4o-mini`, `text-embedding-3-small`. If you pick another filing
    model (below), allow that one too. A missing model shows as « the key works, but the model …
    is not available to this account (404) ».
 5. Set a monthly limit on the project if the console offers one: a folder of many files is two
-   model calls per file.
+   model calls per file, and a few vector calls. That limit is the provider's and it does block;
+   the ceiling of the Costs tab (below) only warns.
 
 The names of the console's pages and options are the provider's and change; the steps above were
 written from the calls the engine makes, not checked click by click.
@@ -83,12 +84,28 @@ In the Archivist tab, `m`; or `uv run archivist key model research`. The choices
 `gpt-4o-mini`, `gpt-4o`, `gpt-6-luna`, `gpt-6-sol` and `gpt-6-astra`. The default, `gpt-6-sol`,
 is the one the filing was measured with ([quality/results.md](../quality/results.md)).
 
-This choice changes the filing only. Summaries of documents, vectors and pictures keep the models
-of the table above.
+Since Loop 007 the model you choose files **and summarises**: a captured file or page is
+summarised with it, and falls back to `gpt-4o-mini` like the filing when the provider refuses
+the model. A model that writes differently summarises differently, and at its own price.
+Two uses keep a model of their own whatever you choose, and show as their own lines in the Costs
+tab: pictures are described by `gpt-4o-mini`, vectors are made by `text-embedding-3-small`.
 
 ## What it costs
 
 By the engine's own price table and one measured run of 26 items: about half a cent per item
 filed with `gpt-6-sol` ([quality/results.md](../quality/results.md)). A captured file or page
-adds a summary and vectors. The Archivist tab shows the tokens used and an estimate; the
-provider's invoice is the only exact figure, and the two were never compared.
+adds a summary and vectors.
+
+The engine records every model call it makes with its kind, its model and the tokens the
+provider's answer reported, and prices it with a table in the code
+(`archivist/assistant/llm.py`, with the day the prices were read). The **Costs** tab of a Brain
+(key `8`) and `archivist costs <project>` add them up: today, the last 7 days, the last 30 days,
+by kind of use and by model, with the average per item filed and the calls that have no price.
+A monthly ceiling per Brain warns at 80 and 100 percent of the month's estimate
+(`archivist costs ceiling <project> 5`, or `g` in the tab); it blocks nothing.
+
+It is an **estimate**, and every screen says so. It leaves out the calls that failed before an
+answer, the calls whose model is not in the price table, and what only the provider knows (its
+rounding, cached or discounted tokens, taxes). The provider's invoice is the only exact figure;
+reading the provider's own usage needs another kind of key (an administration key) and is not in
+this repository.

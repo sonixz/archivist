@@ -2,8 +2,9 @@
 
 Reference: the screens of the panel, the tabs of a Brain, and the keys. `uv run archivist` opens
 it. For a first run key by key, see the records [manager-first-run.md](manager-first-run.md),
-[manager-loop-004-run.md](manager-loop-004-run.md) and
-[manager-loop-005-run.md](manager-loop-005-run.md).
+[manager-loop-004-run.md](manager-loop-004-run.md),
+[manager-loop-005-run.md](manager-loop-005-run.md) and
+[manager-loop-007-run.md](manager-loop-007-run.md).
 
 ![The control panel: two Brains running, each on its own port](../devlog/img/loop-003-brains.png)
 
@@ -48,9 +49,9 @@ is shown), `r` rejects.
 
 | Screen | What it shows | Keys |
 |---|---|---|
-| **Brains** | every project: state, address and port, items, Inbox, proposals waiting, memory; at the top: is the system up, on which ports, can the archivist file, does anything wait | `n` new, Enter open, `s` start, `x` stop, `r` remove from the list (the data is kept), `p` proposals, `a` adopt, `e` environment, `q` quit |
+| **Brains** | every project: state, address and port, items, Inbox, proposals waiting, the month's estimate (marked `!` near its ceiling, `!!` over it), memory; above the list, one line with the month's estimate of the running Brains together and the Brains near or over their ceiling; at the top: is the system up, on which ports, can the archivist file, does anything wait | `n` new, Enter open, `s` start, `x` stop, `r` remove from the list (the data is kept), `p` proposals, `a` adopt, `e` environment, `q` quit |
 | **Environment** | Python, the virtual environment, the version, the home and its size, whether a model key is available (never its value), the ports | Esc |
-| **A Brain** | seven tabs, below | `1` to `7` change tab, Esc back, `p` proposals, `s` start, `x` stop |
+| **A Brain** | eight tabs, below | `1` to `8` change tab, Esc back, `p` proposals, `s` start, `x` stop |
 | **Proposals** | what waits: who, what, why, the text | `a` approve, `r` reject |
 
 ## The tabs of a Brain
@@ -64,6 +65,7 @@ is shown), `r` rejects.
 | `5` | **Journal** | the timeline of changes, with who made each: `owner` (what you captured), `assistant` (the archivist), `mcp:<name>` (a user) | |
 | `6` | **Library** | what the Brain holds, three levels deep with the path on its first line: the places by kind (projects, areas, resources, archives) with their counts and the Inbox; the items of a place, 25 to a page; one item in full (text, place, themes, origin, who proposed or captured it, dates, receipt, linked and related items) | Enter open, Esc back one level, `←` `→` page, `i` Inbox, `/` search, `a` capture |
 | `7` | **Data** | the data folder, the database file and its size, the counts, the schema version, the backups | `b` back up now (and verify), `c` check a backup again, `r` restore |
+| `8` | **Costs** | what this Brain's model calls cost, as an estimate: the total of the range with its calls and tokens, the average per item filed, the calls with no price, the month under way against its ceiling, a small bar per day, a table by kind of use (filing, summary, picture, vectors) and one by model, and what the estimate leaves out | `w` changes the range (today, 7 days, 30 days), `g` sets the monthly ceiling, `↑` `↓` scroll in a short terminal |
 
 ![The Library of a Brain: its places by kind, with their counts](../devlog/img/loop-004-library-places.png)
 
@@ -77,7 +79,26 @@ is replaced; the engine checks the backup first, then keeps a safety copy of the
 (a backup of kind `before-restore`, which can be restored in turn), and goes on running on the
 restored data.
 
-**Capture** (`a` on Overview or Library) is described in [capture.md](capture.md).
+**Capture** (`a` on Overview or Library) is described in [capture.md](capture.md). For a file or
+a folder the dialog shows the folder the panel was started in, and a path that is not whole is
+taken from there.
+
+![The Costs tab of a Brain: the estimate of the last 30 days, by kind and by model](../devlog/img/loop-007-costs.png)
+
+**The Costs tab shows an estimate, never an invoice.** The engine counts the tokens of each
+model call it makes and prices them with a table kept in the code; the tab adds them up and says
+on its last lines what is left out (calls that failed, models with no price, what only the
+provider knows) and the day the prices were read. The days are UTC days. `archivist costs`
+prints the same figures ([commands.md](commands.md)).
+
+**A ceiling takes one key and one number:** `g`, an amount in dollars for one calendar month,
+Enter (`none` removes it). From 80 percent of it the tab and the list of Brains say WARNING,
+from 100 percent OVER THE CEILING. It is a warning only: nothing is blocked, and the archivist
+goes on filing.
+
+**The model you chose is the one that files and summarises.** Pictures and vectors keep a model
+of their own and show as their own lines in the table by model: see
+[model-key.md](model-key.md).
 
 ## Things the panel does for you
 

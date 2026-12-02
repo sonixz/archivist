@@ -23,8 +23,9 @@ Yes, locally, on Linux. [STATUS.md](STATUS.md) is the full account; in short:
 - **What works:** the store, the MCP server (twelve tools that read, two that propose, one token
   and one level per client), the archivist filing with one model call, the control panel and the
   same actions as plain commands, several Brains on one machine, capture of a note, a file, a
-  folder or a web address, backups with verify and restore.
-- **How it was checked:** 398 tests run offline, without a model key, on Python 3.12 and
+  folder or a web address, backups with verify and restore, and an estimate of what a Brain's
+  model calls cost (never an invoice), with a monthly ceiling that warns.
+- **How it was checked:** 440 tests run offline, without a model key, on Python 3.12 and
   3.13. Two coding agents, Claude Code and Codex, were connected for real
   ([the trial](docs/agents-trial.md)); the filing was tried with a real model on 26 cases
   ([results](quality/results.md)).
@@ -74,6 +75,9 @@ From the empty panel to a connected agent:
    any other agent's MCP configuration.
 4. `a` **captures** something yourself: a note, a file, a folder or a web address. The next
    window says where the archivist filed it and why.
+5. `8` shows the **costs**: an estimate of what this Brain's model calls cost, today, over 7
+   days and over 30, by kind of use and by model; `g` sets a monthly ceiling that warns and
+   blocks nothing. It is an estimate from the engine's own count, not the provider's invoice.
 
 The same without the panel, as plain commands:
 
@@ -82,6 +86,7 @@ uv run archivist projects create "Research"
 uv run archivist key set research
 uv run archivist users add research "my agent"
 uv run archivist capture note research --title "Garden compost" --text "Compost needs air and water."
+uv run archivist costs research
 uv run archivist status
 ```
 

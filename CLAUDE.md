@@ -12,7 +12,7 @@ configuration, the engine's API, the MCP tools) is under `docs/` ([docs/README.m
 ```bash
 uv sync --locked                                              # install: .venv, pinned and hash-checked
 uv run archivist                                              # the control panel (a terminal of 80 x 24 or more)
-uv run archivist status                                       # plain commands: status, projects, users, proposals, key, places, items, capture, data, backups (--json)
+uv run archivist status                                       # plain commands: status, projects, users, proposals, key, places, items, capture, costs, data, backups (--json)
 uv run archivist serve                                        # ONE engine in the foreground (needs ARCHIVIST_API_TOKEN, see .env.example)
 uv run python tools/panel_screenshots.py --png                # the panel's pictures (devlog/img), on real engines, stand-in model
 uv run ruff check archivist tests tools quality               # lint (errors only)
@@ -57,6 +57,12 @@ There is no formatter and no type checker yet: the code came over as it was.
   `capture_folder` call the engine's intake routes with `capture: true` (the engine then journals the owner as the
   author) and then `POST /assistant/classify`: the manager never writes an item any other way. Their results and
   errors never hold the content. A folder is counted before anything is taken and is never started without a yes.
+- **A cost is an estimate, and says so.** Every model call records a usage event where the call is made, once
+  (`assistant/core.py: _usage_event`, `embed_recorded`); `assistant/usage.py` sums them in one query per range.
+  Wherever an amount shows (the Costs tab, the list of Brains, `archivist costs`), the word « estimate » shows
+  with it, and a model with no price is counted apart, never guessed. The monthly ceiling warns; nothing reads it
+  to refuse a call. With the stand-in model no price is applied: `tools/engine_priced.py` prices it for the
+  tests, the trials and the pictures.
 - **No test fetches an address outside.** The engine refuses local addresses and that stays; the tests of the
   capture of a web address use pages served on this computer (`tools/local_pages.py`) and an engine that accepts
   that one address more (`tools/engine_local_pages.py`, `tests/python/manager_support.py: PagesCase`).

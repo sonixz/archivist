@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Takes the screenshots of the control panel: the real panel, on really started engines, with the stand-in model.
 
-    uv run python tools/panel_screenshots.py [--loop 005] [--out devlog/img] [--light] [--png]
+    uv run python tools/panel_screenshots.py [--loop 007] [--out devlog/img] [--light] [--png]
 
 It makes a throwaway home, creates two projects through the manager, adds users, sends a few items and proposals
 as an MCP client would (plain HTTP to POST /mcp with the user's token), opens the panel at 100 x 30 with Textual's
@@ -9,7 +9,16 @@ test pilot, presses the keys a person would press and saves each screen as SVG (
 it started is stopped at the end, by its pid. No token is in any picture: the token dialog is never captured, and
 each SVG is searched for the owner tokens and the users' tokens before it is written.
 
-`--loop 005` (the default) takes the screens of capture: the dialog and its four choices, a note typed, the result
+`--loop 007` (the default) takes the screens of the costs: the Costs tab of a Brain over 30 days, 7 days and today,
+the dialog of the monthly ceiling, the warning at 80 percent and the one past 100, the list of Brains with the
+month's estimate, the capture dialog that says which folder a relative path is taken from, and the tab, its keys
+and the list at 80 x 24. Its engines are `tools/engine_priced.py`: the stand-in model, priced as the provider's
+models are (with the stand-in alone every estimate is zero). Two things in these pictures are made up, and only
+there: the amounts are estimates of calls that were never made, and the days before today are a history this tool
+writes straight into the throwaway Brain's database (`write_history`), because a Brain made a minute ago has one
+day. The panel and the manager never open a database; this tool does, on its own throwaway Brain only.
+
+`--loop 005` takes the screens of capture: the dialog and its four choices, a note typed, the result
 that says where the archivist filed it, the item in the Library, a file, a folder (its count, its result), a web
 address, a refusal, a duplicate, the Journal that names the owner, a Brain with no model, and the dialog and a
 result at 80 x 24. Its engines are `tools/engine_local_pages.py` with the stand-in model: the address captured is a
@@ -472,6 +481,199 @@ async def shoot_005(manager: Manager, out: Path, folder: Path, pages_url: str, l
     return made
 
 
+def write_history(database: Path, days: int = 29, seed: int = 7) -> int:
+    """A made-up past for the pictures of the costs: the usage events (and the filings they belong to) of the `days`
+    days before today, written straight into a throwaway Brain's database. Only this tool does that, and only for
+    a picture: a Brain made a minute ago has one day to show. Returns the number of events written."""
+    import datetime
+    import random
+    import sqlite3
+
+    from archivist.assistant.llm import estimate_cost
+
+    rng = random.Random(seed)
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    events, filings = [], []
+    for back in range(days, 0, -1):
+        day = today - datetime.timedelta(days=back)
+        quiet = day.weekday() >= 5
+        items = rng.choice((0, 0, 1, 2)) if quiet else rng.randint(2, 14)
+        for n in range(items):
+            at = f"{day.isoformat()}T{8 + n % 12:02d}:{rng.randint(0, 59):02d}:00.000000Z"
+            calls = [("classify", "gpt-6-sol", rng.randint(1800, 3200), rng.randint(250, 420)),
+                     ("embed", "text-embedding-3-small", rng.randint(300, 1500), 0)]
+            if rng.random() < 0.4:  # a document: a summary first
+                calls.insert(0, ("summarise_source", "gpt-6-sol", rng.randint(2000, 3600), rng.randint(220, 380)))
+            if rng.random() < 0.08:
+                calls.append(("describe_image", "gpt-4o-mini", rng.randint(900, 1400), rng.randint(90, 160)))
+            for stage, model, read, written in calls:
+                usage = {"prompt_tokens": read, "completion_tokens": written}
+                events.append((at, "assistant", stage, "ok", f"{stage}: {model} (a made-up call, for a picture)",
+                               json.dumps({"model": model, "usage": usage, "estimated_cost_usd": estimate_cost(model, usage)})))
+            filings.append(("classify", f"picture-{back:02d}-{n:02d}", "a made-up filing, for a picture", at))
+    conn = sqlite3.connect(database, timeout=30)
+    try:
+        conn.executemany("INSERT INTO system_events (timestamp, component, stage, status, message, details)"
+                         " VALUES (?, ?, ?, ?, ?, ?)", events)
+        conn.executemany("INSERT INTO assistant_actions (kind, note_id, reason, created_at) VALUES (?, ?, ?, ?)", filings)
+        conn.commit()
+    finally:
+        conn.close()
+    return len(events)
+
+
+def picture_png(width: int = 320, height: int = 200) -> bytes:
+    """A small real PNG (a gradient), for the capture of a picture."""
+    import struct
+    import zlib
+
+    raw = b"".join(b"\x00" + b"".join(bytes((x * 255 // width, y * 255 // height, 120)) for x in range(width))
+                   for y in range(height))
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def prepare_007(manager: Manager, folder: Path, pages_url: str) -> list[str]:
+    """« Research »: a note, a file, a web page and a picture captured, one proposal approved, and a made-up past
+    of 29 days. « Family recipes »: one note, today. Both on engines that price the stand-in model."""
+    from archivist.manager import engines
+    from tools import engine_priced
+
+    engines.ENGINE_MODULE = engine_priced.ENGINE_MODULE
+    research = manager.create("Research")
+    manager.create("Family recipes")
+    for name, kind in (("Garden", "project"), ("Reading", "resource")):
+        owner_post(manager, "research", "/brain/spaces", {"name": name, "kind": kind})
+    for rel, text in FILES_005.items():
+        path = folder / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    (folder / "notes" / "shed-plan.png").write_bytes(picture_png())
+    manager.capture_note("research", "Broad beans in the first bed, chard along the path.", "Garden: what goes where")
+    manager.capture_file("research", str(folder / "notes" / "sourdough.md"))
+    manager.capture_url("research", pages_url + "/pruning")
+    manager.capture_file("research", str(folder / "notes" / "shed-plan.png"))
+    scout = manager.add_user("research", "Scout agent", "propose_items")
+    made = mcp_tool(research.mcp_url, scout["token"], "propose_item", title="Reading: winter list",
+                    content="Three books on memory and note-taking, one on the history of indexes.", reason="asked for while planning")
+    manager.decide("research", made["proposal"], "approve")
+    manager.capture_note("family-recipes", "Three leeks, four potatoes, one litre of stock. Simmer 25 minutes.", "Soup: leek and potato")
+    for slug in ("research", "family-recipes"):
+        c = manager.client(manager.project(slug), 15.0)
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline and (c.filing().get("running") or c.meaning_status().get("pending")):
+            time.sleep(0.3)
+    write_history(Path(research.folder) / "data" / "second_brain.sqlite3")
+    return [scout["token"]]
+
+
+async def shoot_007(manager: Manager, out: Path, secrets: list[str], light: bool) -> list[Path]:
+    made: list[Path] = []
+    suffix = "-light" if light else ""
+    box: dict = {}
+
+    async def save(name: str, title: str) -> None:
+        app, pilot = box["app"], box["pilot"]
+        await pilot.pause(0.4)
+        svg = self_contained(app.export_screenshot(title=title))
+        shown = screen_text(app)
+        for secret in secrets + [t for t in (manager.registry.read_token(p.slug) for p in manager.projects()) if t]:
+            if secret in svg or secret in shown or secret[:12] in svg:
+                raise RuntimeError(f"a token is on the screen {name}: not saved")
+        path = out / f"loop-007-{name}{suffix}.svg"
+        path.write_text(svg, encoding="utf-8")
+        made.append(path)
+
+    def row(table_id: str, wanted: str) -> None:
+        table = box["app"].screen.query_one(table_id)
+        for index in range(table.row_count):
+            if wanted in " ".join(str(cell) for cell in table.get_row_at(index)):
+                table.move_cursor(row=index, animate=False)
+                return
+        raise RuntimeError(f"no row with {wanted!r} in {table_id}")
+
+    async def ceiling(amount: str) -> None:
+        app, pilot = box["app"], box["pilot"]
+        await pilot.press("g")
+        await wait_for(app, pilot, "Monthly ceiling for")
+        await pilot.press(*amount)
+
+    month = manager.costs("research", 1)["month"]["estimated_cost_usd"]
+    near, over = f"{month / 0.86:.2f}", f"{month / 1.12:.2f}"
+    app = Panel(manager, refresh_s=0.5, light=light)
+    async with app.run_test(size=(100, 30)) as pilot:
+        box.update(app=app, pilot=pilot)
+        await wait_for(app, pilot, "This month so far, estimate")
+        row("#brains", "Research")
+        await save("brains", "archivist: Brains, with the month's estimate of each")
+        await pilot.press("enter")
+        await wait_for(app, pilot, "Latest items")
+        await pilot.press("8")
+        await wait_for(app, pilot, "By model")
+        await save("costs", "archivist: Research, Costs, the last 30 days")
+        await pilot.press("w")
+        await wait_for(app, pilot, "[today]")
+        await wait_for(app, pilot, "for today")
+        await save("costs-today", "archivist: Research, Costs, today")
+        await pilot.press("w")
+        await wait_for(app, pilot, "for the last 7 days")
+        await save("costs-7-days", "archivist: Research, Costs, the last 7 days")
+        await pilot.press("w")
+        await wait_for(app, pilot, "for the last 30 days")
+        # ---- the ceiling: one key and one number
+        await ceiling(near)
+        await save("ceiling-dialog", "archivist: Research, the monthly ceiling: one number")
+        await pilot.press("enter")
+        await wait_for(app, pilot, "WARNING: this month's estimate")
+        await save("costs-warning", "archivist: Research, Costs, past 80 percent of the ceiling")
+        await ceiling(over)
+        await pilot.press("enter")
+        await wait_for(app, pilot, "OVER THE CEILING")
+        await save("costs-over", "archivist: Research, Costs, past the ceiling: nothing is blocked")
+        await pilot.press("escape")
+        await wait_for(app, pilot, "OVER its ceiling: research")
+        row("#brains", "Research")
+        await save("brains-over", "archivist: Brains, one of them past its ceiling")
+        # ---- capture: the dialog says which folder a relative path is taken from
+        await pilot.press("enter")
+        await wait_for(app, pilot, "Latest items")
+        await pilot.press("a")
+        await wait_for(app, pilot, "What is it?")
+        await pilot.press("down", "enter")
+        await wait_for(app, pilot, "You are in")
+        await pilot.press(*"notes/sourdough.md")
+        await save("capture-file", "archivist: Research, capture: a file, and the folder you are in")
+    small = Panel(manager, refresh_s=0.5, light=light)
+    async with small.run_test(size=(80, 24)) as pilot:
+        box.update(app=small, pilot=pilot)
+        await wait_for(small, pilot, "This month so far, estimate")
+        row("#brains", "Research")
+        await save("brains-80", "archivist: Brains at 80 x 24")
+        await pilot.press("enter")
+        await wait_for(small, pilot, "Latest items")
+        await pilot.press("8")
+        await wait_for(small, pilot, "By model")
+        await save("costs-80", "archivist: Research, Costs at 80 x 24")
+        await pilot.press("pagedown")
+        await wait_for(small, pilot, "Prices read on")
+        await save("costs-80-end", "archivist: Research, Costs at 80 x 24, what the estimate leaves out")
+        await pilot.press("question_mark")
+        await wait_for(small, pilot, "Keys · Research")
+        await save("keys-80", "archivist: Research, the keys of the Costs tab at 80 x 24")
+        await pilot.press("escape")
+        await pilot.press("1")
+        await wait_for(small, pilot, "Latest items")
+        await pilot.press("a")
+        await wait_for(small, pilot, "What is it?")
+        await pilot.press("down", "enter")
+        await wait_for(small, pilot, "You are in")
+        await save("capture-file-80", "archivist: Research, capture: a file at 80 x 24")
+    return made
+
+
 def to_png(svg: Path) -> Path | None:
     """The same picture as PNG, drawn by a headless browser when one is installed on this machine."""
     import subprocess
@@ -540,7 +742,7 @@ async def shoot(manager: Manager, out: Path, secrets: list[str], light: bool) ->
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--loop", choices=("003", "004", "005"), default="005", help="which set of screens (default: 005)")
+    parser.add_argument("--loop", choices=("003", "004", "005", "007"), default="007", help="which set of screens (default: 007)")
     parser.add_argument("--out", default=str(REPO / "devlog" / "img"))
     parser.add_argument("--light", action="store_true", help="the light theme (files end in -light.svg)")
     parser.add_argument("--png", action="store_true", help="also write PNG files (needs a local headless browser)")
@@ -554,7 +756,12 @@ def main() -> int:
                    and not k.startswith(("ARCHIVIST_", "SBGD_"))}
         environ["ARCHIVIST_BACKUPS"] = "off"
         bare = None
-        if args.loop == "005":
+        if args.loop == "007":
+            from tools import local_pages
+
+            pages = local_pages.PageServer().start()
+            environ.update({"ARCHIVIST_ASSISTANT_PROVIDER": "fake", "PYTHONPATH": str(REPO), local_pages.URL_VARIABLE: pages.url})
+        elif args.loop == "005":
             from tools import local_pages, stub_provider
 
             stub, pages = stub_provider.StubProvider().start(), local_pages.PageServer().start()
@@ -572,7 +779,15 @@ def main() -> int:
             environ["ARCHIVIST_ASSISTANT_PROVIDER"] = "fake"
         manager = Manager(home, environ)
         try:
-            if args.loop == "005":
+            if args.loop == "007":
+                folder = Path(tmp) / "files"
+                secrets = prepare_007(manager, folder, pages.url)
+                os.chdir(folder)  # the capture dialog shows the folder the panel is in: the tool's own, not this machine's
+                try:
+                    made = asyncio.run(shoot_007(manager, out, secrets, args.light))
+                finally:
+                    os.chdir(REPO)
+            elif args.loop == "005":
                 folder = Path(tmp) / "files"
                 prepare_005(manager, bare, folder)
                 made = asyncio.run(shoot_005(manager, out, folder, pages.url, args.light))

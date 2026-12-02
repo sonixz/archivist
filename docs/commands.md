@@ -17,6 +17,7 @@ archivist key status PROJECT | set PROJECT | test PROJECT | remove PROJECT | mod
 archivist places PROJECT          the places of a Brain by kind
 archivist items list PROJECT [--place NAME] [--page N] | show PROJECT ID | search PROJECT WORDS
 archivist capture note PROJECT | file PROJECT PATH | folder PROJECT PATH | url PROJECT ADDRESS
+archivist costs PROJECT [--days N] | ceiling PROJECT [AMOUNT|none]
 archivist data PROJECT            where a Brain's data is, its size, its counts
 archivist backups list PROJECT | create PROJECT | verify PROJECT ID | restore PROJECT ID
 archivist serve                   one engine in the foreground, configured by ARCHIVIST_* variables
@@ -51,7 +52,9 @@ with code 2. The panel's library is loaded only when the panel opens.
 
 `archivist status`: the home, where the model comes from, then every Brain with its state,
 address, items, Inbox, proposals waiting, memory and pid. `archivist projects list` prints the
-same.
+same. When a Brain is running, one line gives the month's estimate of the running Brains
+together and names a Brain that is near or over its ceiling (see `costs`); `--json` holds the
+same per Brain (`month_estimate_usd`, `ceiling_usd`, `ceiling_level`, `ceiling_percent`).
 
 ## projects
 
@@ -136,10 +139,69 @@ uv run archivist capture folder research ~/notes
 uv run archivist capture url research https://example.org/page
 ```
 
+`PATH` may be relative: it is taken from the folder the command is run in, and `~` is the home
+folder. The engine is always sent the whole path.
+
 Exit codes of `capture`: 0 when the thing was added (filed, or waiting in the Inbox); 1 when it
 was not (refused, in one line on the error output; or already in the Brain, said on the output).
 For a folder: 0 when every readable file is in the Brain, 1 when a file was refused or the run
 was stopped. Ctrl+C stops a folder after the file under way; what was taken stays.
+
+## costs
+
+What a Brain's model calls cost, **as an estimate**: the engine counts the tokens of each call it
+makes (the filing, the summary of a document, the description of a picture, the vectors) and
+prices them with a table kept in the code. It is not an invoice, and no command says it is.
+They only read, except `costs ceiling` with an amount.
+
+| Command | What it does | Options |
+|---|---|---|
+| `costs PROJECT` | the estimate of a range of days: the total with its calls and tokens, the items filed and the average for one, the calls with no price, the month under way against its ceiling, a table by kind of use, a table by model, a bar and a line per day | `--days N`: the last N days, today included (default 30, at most 366); the days are UTC days |
+| `costs ceiling PROJECT` | the monthly ceiling that is set, and where the month's estimate stands | |
+| `costs ceiling PROJECT AMOUNT` | sets the ceiling: dollars for one calendar month (`5`, `5.50`, `$5`) | |
+| `costs ceiling PROJECT none` | removes it | |
+
+```bash
+uv run archivist costs research               # the last 30 days
+uv run archivist costs research --days 7 --json
+uv run archivist costs ceiling research 5     # warn when the month's estimate passes $4 and $5
+uv run archivist costs ceiling research none
+```
+
+```text
+$ uv run archivist costs research --days 7
+Costs of Research: an estimate, not an invoice
+Estimate for the last 7 days (2026-11-26 to 2026-12-02, UTC days): $0.0012 · 11 model calls · 1,458 tokens read, 60 written
+Items filed: 2 · estimated average per item filed: $0.0006
+Calls with no price: 0
+Month 2026-12: no ceiling set; this month's estimate so far is $0.0012.
+
+KIND     CALLS  TOKENS READ  WRITTEN  ESTIMATE       SHARE  NO PRICE
+filing   2      200          40       $0.0008        65%
+summary  1      100          20       $0.0004        33%
+vectors  8      1,158        0        under $0.0001  2%
+total    11     1,458        60       $0.0012        100%
+…
+```
+
+(Figures of a trial with the stand-in model priced as a real one, `tools/archivist_priced.py`.
+With the stand-in model as the tests use it, the calls are counted and every estimate is zero.)
+
+What to know:
+
+- **A ceiling warns, it blocks nothing.** From 80 percent of it the commands and the panel say
+  WARNING, from 100 percent OVER THE CEILING; the archivist goes on filing. The month is the
+  calendar month, in UTC.
+- **What the estimate leaves out:** a call that failed before an answer; a call whose model is
+  not in the price table (counted under « no price », adding nothing); and what only the
+  provider knows: its rounding, cached or discounted tokens, taxes. It was never compared with
+  an invoice.
+- **The prices** are in `archivist/assistant/llm.py`, with the day they were read; the command
+  prints that day. A model the table does not know is not guessed.
+- **No sum by user:** a usage event holds the kind of call, the model and the tokens, not who
+  caused the call.
+- A project cannot be named `ceiling` for this command: `archivist costs ceiling` is read as the
+  ceiling's command.
 
 ## data and backups
 

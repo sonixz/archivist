@@ -1,7 +1,8 @@
 # Capture
 
 Guide: how the owner gives a Brain something to keep, without an agent, and what the engine does
-with it. The record of the run that tried it is [manager-loop-005-run.md](manager-loop-005-run.md).
+with it. The records of the runs that tried it are [manager-loop-005-run.md](manager-loop-005-run.md)
+and, for a PDF, a DOCX and a picture, [manager-loop-007-run.md](manager-loop-007-run.md).
 
 ![The result of a capture: where the archivist filed the note, and who the journal names](../devlog/img/loop-005-result-note.png)
 
@@ -93,5 +94,8 @@ receipts are in French for now.
 
 The commands were run with the stand-in model and with the real model; the panel's dialog with
 the stand-in only. The tests fetch pages served on the same computer, never an outside address.
-Not tried: PDF, DOCX and pictures through the manager, a large file, a folder of hundreds of
+A PDF with a text layer, a DOCX and a picture were given to `archivist capture file` with the
+stand-in model in Loop 007, and each became an item
+([manager-loop-007-run.md](manager-loop-007-run.md) says what each became). Not tried: what a
+real model writes of them, a PDF whose pages are pictures, a large file, a folder of hundreds of
 files. [STATUS.md](../STATUS.md) has the full list.
