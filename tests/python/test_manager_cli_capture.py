@@ -108,6 +108,41 @@ class CaptureCommandTests(CommandCase, unittest.TestCase):
         self.assertIn("Already in this Brain: « sourdough », in Resources › Articles.", text.stdout)
         self.assertEqual(self.items(), before)
 
+    def test_045_a_relative_path_is_taken_from_the_folder_the_command_is_run_in(self):
+        """The engine runs in the Brain's folder, in another process: the command sends it a whole path, made from
+        the shell's working folder (and from the home for « ~ »)."""
+        work = self.files / "desk"
+        write(work / "walks.md", "# Walks\n\nForty minutes before breakfast, whatever the weather.\n")
+        write(work / "pile" / "one.md", "# One\n\nThe first sheet of the pile, about the north fence.\n")
+        write(work / "pile" / "deep" / "two.txt", "The second sheet of the pile, about the water butt.\n")
+        write(Path(self.env()["HOME"]) / "from-home.md", "# From home\n\nA sheet kept in the home folder, about chard.\n")
+
+        def run(*args: str) -> subprocess.CompletedProcess:
+            out = subprocess.run([*COMMAND, *args], cwd=str(work), env=self.env(), capture_output=True, text=True,
+                                 timeout=120, stdin=subprocess.DEVNULL)
+            type(self).outputs += [out.stdout, out.stderr]
+            return out
+
+        for given, whole in (("walks.md", work / "walks.md"), ("./pile/../pile/one.md", work / "pile" / "one.md"),
+                             ("~/from-home.md", Path(self.env()["HOME"]) / "from-home.md")):
+            out = run("capture", "file", "notebook", given, "--json")
+            self.assertEqual((out.returncode, out.stderr), (0, ""), given)
+            r = json.loads(out.stdout)
+            self.assertEqual(r["given"], str(whole), "the whole path, made where the command was run")
+            self.assertEqual(Path(r["original"]).read_bytes(), whole.read_bytes(), "the right file reached the engine")
+        counted = run("capture", "folder", "notebook", "pile", "--dry-run", "--json")
+        self.assertEqual((counted.returncode, counted.stderr), (0, ""))
+        count = json.loads(counted.stdout)
+        self.assertEqual((count["folder"], count["files"]), (str(work / "pile"), 2))
+        self.assertEqual(count["paths"], [str(work / "pile" / "one.md"), str(work / "pile" / "deep" / "two.txt")])
+        taken = run("capture", "folder", "notebook", "pile", "--yes", "--json")
+        self.assertEqual(taken.returncode, 0, "every readable file is in the Brain (one.md was there already)")
+        done = json.loads(taken.stdout)
+        self.assertEqual((done["folder"], done["taken"], done["duplicates"]), (str(work / "pile"), 1, 1))
+        missing = run("capture", "file", "notebook", "nowhere.md")
+        self.assertEqual(missing.returncode, 1)
+        self.assertIn(f"{work / 'nowhere.md'} was not taken: no file at this path", missing.stderr)
+
     def test_05_files_that_are_refused(self):
         before = self.items()
         self.assertIn("nowhere.md was not taken: no file at this path: check it", self.refused("capture", "file", "notebook", str(self.files / "nowhere.md")))

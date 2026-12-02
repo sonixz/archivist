@@ -16,6 +16,16 @@ In a Brain, on **Overview** or **Library**, `a` opens the dialog. One choice, on
 | **a folder** | its path | the manager counts what it holds first and shows it; after `y`, every readable file is given one after the other, with a line each; `x` stops after the file under way, and what was taken stays |
 | **a web address** | `http://` or `https://` | fetches the page (the one call of a capture that leaves your computer), keeps it as the original, makes an item with its title |
 
+For a file or a folder the dialog says **which folder you are in**: the folder the panel was
+started from, written in full (« You are in: … »; shortened in its middle with « … » when it is
+longer than the window, its end kept). A path that is not whole (`notes/sourdough.md`,
+`./notes`) is taken from there, and `~` is your home folder. The dialog makes the path whole
+before anything is sent: the engine is another process, started in the Brain's own folder, and a
+relative path would mean something else to it. The field starts empty, so that a whole path can
+be typed or pasted as it is.
+
+![The capture of a file: the dialog says which folder a relative path is taken from](../devlog/img/loop-007-capture-file.png)
+
 Then the archivist files the item, exactly as it files what agents propose, and the window says
 what happened: **filed** in which place (and whether the place is new), with which themes, in
 the archivist's own sentence; or **kept in the Inbox** with the archivist's question, or because
@@ -43,6 +53,11 @@ Journal: created by owner; filed by the archivist
 Item: 5f0c2a9d4b7e4c11   (archivist items show research 5f0c2a9d4b7e4c11)
 ```
 
+A relative path is taken from the folder the command is run in, as any command does, and `~`
+is the home folder: `archivist capture file research notes/sourdough.md` and
+`archivist capture folder research notes` send the engine the whole path. The answer names it in
+full (`given` in `--json`).
+
 That is the stand-in model's answer; a real model writes its own receipt. The archivist's
 receipts are in French for now.
 
@@ -61,7 +76,8 @@ receipts are in French for now.
   address), not for notes: the same note typed twice is two items.
 - **A folder never starts by itself:** the count comes first (how many files, which ones would
   not be taken and why). Each file is two model calls with your key (a summary, then the
-  filing); the engine gives no estimate of their cost. Hidden files and links are left out; a
+  filing, both with the model you chose) and a few vector calls; the count gives no estimate
+  beforehand, the Costs tab and `archivist costs` say afterwards what they added up to. Hidden files and links are left out; a
   folder of more than 5,000 files is refused: give a subfolder.
 - **Paths are not confined.** The engine reads any file you can read: that is your own act on
   your own machine, and one more reason not to expose the engine on a network.

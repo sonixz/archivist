@@ -8,7 +8,7 @@ Rules of this file:
 - stop, revoke, reject, removing a key and restoring a backup ask once, in one line that says what will happen;
 - the Library reads: nothing in it changes an item. What changes a Brain goes through its archivist;
 - capture (the key « a » on Overview and Library) gives the Brain a note, a file, a folder or a web address as its
-  owner: the manager hands it to the engine, the archivist files it, and the result says where it went. A folder
+  owner (for a file or a folder the dialog says which folder the panel is in, and a path is made whole from it): the manager hands it to the engine, the archivist files it, and the result says where it went. A folder
   is counted first and taken only after a yes. What was typed or read is never put in a notification or kept;
 - the model key is typed in a field that shows dots, goes to the manager and from there to the Brain's engine, and
   is kept by nothing here: no attribute, no notification, no screen ever holds it afterwards;
@@ -43,7 +43,7 @@ from archivist import VERSION
 from archivist.manager.client import EngineError
 from archivist.manager.core import (CAPTURE_KINDS, COST_PERIODS, KEY_KEPT_NOTE, KEY_MAX, KEY_REFUSED, LEVEL_WORDS,
                                     LEVELS, NOTE_MAX, TITLE_MAX, Manager, bar_values, ceiling_words, count, day_bars,
-                                    human_bytes, money, month_words, share, summary)
+                                    human_bytes, local_path, money, month_words, share, summary)
 from archivist.manager.registry import LOOPBACK, ManagerError
 
 STATE_MARKS = {"running": "● running", "busy": "◐ busy", "starting": "◌ starting", "stopped": "○ stopped",
@@ -107,6 +107,7 @@ ModalScreen { align: center middle; background: $background 60%; }
 .dialog #capture-title { margin: 1 0 0 0; }
 #capture-text { height: 6; margin: 0 0 1 0; }
 #capture-said { height: auto; color: $text-error; }
+#capture-where { height: auto; margin: 1 0 0 0; color: $text-muted; }
 #run-status { height: auto; }
 #run-items { height: auto; max-height: 8; margin: 1 0 0 0; }
 #month { height: auto; margin: 1 1 0 1; color: $text-muted; display: none; }
@@ -158,6 +159,17 @@ def number(value: Any) -> str:
 
 def plural(n: int, one: str, many: str | None = None) -> str:
     return f"{n} {one if n == 1 else (many or one + 's')}"
+
+
+def shortened(path: str, room: int) -> str:
+    """A path that fits in `room` characters: whole when it can, otherwise its start, « … », and its end (the end
+    is what tells one folder from another)."""
+    if len(path) <= room:
+        return path
+    if room < 8:
+        return "…" + path[-(room - 1):] if room > 1 else "…"
+    head = max(3, (room - 1) // 4)
+    return path[:head] + "…" + path[-(room - 1 - head):]
 
 
 def selected_key(table: DataTable) -> str | None:
@@ -374,6 +386,7 @@ class CaptureAsk(ModalScreen[tuple[str, dict[str, str]] | None]):
             yield Static(f"Give something to {self.brain}", classes="dialog-title")
             yield Static("", id="capture-hint")
             yield OptionList(*[Option(f"{key:<7} {words}", id=key) for key, words in CAPTURE_KINDS], id="capture-kind")
+            yield Static("", id="capture-where", classes="off")
             yield Input(placeholder="title (optional)", max_length=TITLE_MAX, id="capture-title", classes="off")
             yield TextArea(id="capture-text", classes="off", soft_wrap=True, show_line_numbers=False)
             yield Input(max_length=2000, id="capture-field", classes="off")
@@ -392,6 +405,13 @@ class CaptureAsk(ModalScreen[tuple[str, dict[str, str]] | None]):
         self.query_one("#capture-text").set_class(kind != "note", "off")
         field = self.query_one("#capture-field", Input)
         field.set_class(kind in ("", "note"), "off")
+        where = self.query_one("#capture-where", Static)
+        where.set_class(kind not in ("file", "folder"), "off")
+        if kind in ("file", "folder"):
+            # the folder the panel was started in: a path that does not start with / or ~ is taken from there
+            room = max(10, where.size.width or (min(76, int(self.app.size.width * 0.96)) - 6)) - len("You are in: ")
+            where.update(Text(f"You are in: {shortened(os.getcwd(), room)}\n"
+                              "A path that is not whole is taken from there; ~ is your home folder."))
         self.query_one("#capture-said", Static).update("")
         hint, keys = self.query_one("#capture-hint", Static), self.query_one("#capture-keys", Static)
         model = "The archivist files it at once: your own capture needs no approval." if self.info.get("can_file") else \
@@ -459,6 +479,13 @@ class CaptureAsk(ModalScreen[tuple[str, dict[str, str]] | None]):
             if not value:
                 said.update({"url": "An address is needed."}.get(self.kind, "A path is needed."))
                 return
+            if self.kind != "url":
+                # made whole here, from the folder the panel is in: the engine is another process, in another folder
+                try:
+                    value = local_path(value)
+                except ManagerError as exc:
+                    said.update(str(exc)[:1].upper() + str(exc)[1:])
+                    return
             self.dismiss((self.kind, {"address" if self.kind == "url" else "path": value}))
 
     def action_back(self) -> None:

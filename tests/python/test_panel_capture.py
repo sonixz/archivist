@@ -441,6 +441,96 @@ class NarrowTests(CaptureCase):
         self.no_owner_token_was_shown()
 
 
+class WorkingFolderTests(CaptureCase):
+    """The dialog says which folder the panel is in, and a path that is not whole is taken from there: the engine
+    is another process, in another folder, and must be sent the whole path."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        here = os.getcwd()
+        self.addCleanup(os.chdir, here)
+
+    async def test_a_relative_path_is_taken_from_the_folder_the_panel_is_in(self):
+        m = self.manager
+        m.create("Notebook")
+        desk = Path(os.path.realpath(self.files)) / "desk"
+        text = "# Walks\n\nForty minutes before breakfast, whatever the weather.\n"
+        write(desk / "walks.md", text)
+        write(desk / "pile" / "one.md", "# One\n\nThe first sheet of the pile, about the north fence.\n")
+        write(desk / "pile" / "two.txt", "The second sheet of the pile, about the water butt.\n")
+        os.chdir(desk)
+        app = self.panel()
+        async with app.run_test(size=SIZE, notifications=True) as pilot:
+            await self.open_brain(app, pilot)
+            # ---- a file: the dialog says where a relative path starts
+            await self.ask(app, pilot, "file")
+            shown = await self.see(app, pilot, f"You are in: {desk}",
+                                   "A path that is not whole is taken from there; ~ is your home folder.")
+            self.assertIn("A file of this computer: its path, then Enter.", inside(shown))
+            await self.type(pilot, "walks.md")
+            await pilot.press("enter")
+            await pilot.pause(0.1)
+            self.assertIsInstance(app.screen, CaptureRun)
+            self.assertEqual(app.screen.given["path"], str(desk / "walks.md"), "made whole before it leaves the dialog")
+            shown = await self.see(app, pilot, "Filed in", "Original kept in")
+            self.assertIn(f"A file: {desk / 'walks.md'}", inside(shown))
+            item = app.screen.result["item"]
+            self.assertEqual(Path(app.screen.result["original"]).read_text(encoding="utf-8"), text, "the right file reached the engine")
+            self.assertEqual(m.item("notebook", item)["origin_address"], str(desk / "walks.md"))
+            await pilot.press("escape")
+            # ---- a folder: the same line, and the count is of the folder next to the panel
+            await self.see(app, pilot, "Overview", "Library")
+            await self.ask(app, pilot, "folder")
+            await self.see(app, pilot, f"You are in: {desk}")
+            await self.type(pilot, "pile")
+            await pilot.press("enter")
+            await self.see(app, pilot, f"2 files would be taken from {desk / 'pile'}", "Take 2 files into Notebook?")
+            await pilot.press("n")
+            # ---- a path that is whole is left as it is; a web address shows no folder
+            await self.see(app, pilot, "Overview", "Library")
+            await self.ask(app, pilot, "url")
+            shown = await self.see(app, pilot, "A web address, then Enter.")
+            self.assertNotIn("You are in", shown)
+            await pilot.press("escape", "escape")
+            await self.see(app, pilot, "Overview", "Library")
+            await self.ask(app, pilot, "file")
+            await self.type(pilot, str(desk / "pile" / "one.md"))
+            await pilot.press("enter")
+            await pilot.pause(0.1)
+            self.assertEqual(app.screen.given["path"], str(desk / "pile" / "one.md"))
+            await self.see(app, pilot, "Filed in")
+        self.assertTrue(self.owner_tokens)
+        for token in self.owner_tokens:
+            self.assertNotIn(token, "".join(self.screens))
+
+    async def test_at_80_columns_a_long_folder_is_shortened_in_the_middle_and_keeps_its_end(self):
+        self.manager.create("Notebook")
+        deep = Path(os.path.realpath(self.files)) / "a-rather-long-folder-name-for-this-test" / "and-another-one-inside-it" / "the-desk"
+        write(deep / "walks.md", "# Walks\n\nForty minutes before breakfast, whatever the weather.\n")
+        os.chdir(deep)
+        self.assertGreater(len(str(deep)), 70)
+        app = self.panel()
+        async with app.run_test(size=SMALL, notifications=True) as pilot:
+            await self.open_brain(app, pilot)
+            await self.ask(app, pilot, "file")
+            shown = await self.see(app, pilot, "You are in: ", "A path that is not whole is taken from there; ~ is your home folder.")
+            self.fits(shown, SMALL)
+            line = next(x for x in shown.splitlines() if "You are in: " in x)
+            where = line.split("You are in: ", 1)[1].split("│")[0].rstrip()
+            self.assertIn("…", where)
+            self.assertTrue(where.endswith("and-another-one-inside-it/the-desk"), where)
+            self.assertTrue(where.startswith(str(deep)[:5]), where)
+            self.assertLessEqual(len("You are in: " + where), 70, "one line of the window")
+            for whole in ("A file of this computer: its path, then Enter.", "Enter confirm · Esc back to the choice", "15 MB at most."):
+                self.assertIn(whole, inside(shown))
+            await self.type(pilot, "walks.md")
+            await pilot.press("enter")
+            await pilot.pause(0.1)
+            self.assertEqual(app.screen.given["path"], str(deep / "walks.md"), "the whole path is sent, whatever the line showed")
+            shown = await self.see(app, pilot, "Filed in")
+            self.fits(shown, SMALL)
+
+
 class NoModelPanelTests(WindowCase):
     """A Brain with no model: the dialog says so, the capture waits in the Inbox with the reason, and it is filed
     when a key is saved, with no restart. The provider is the stub of Loop 004; the key is a made-up string."""
@@ -498,6 +588,19 @@ class GuardTests(unittest.TestCase):
         self.assertIn('if k != "text"', run, "the text is dropped once it was sent")
         self.assertEqual(os.path.basename(app.__file__), "app.py")
         self.assertTrue(issubclass(Input, object))
+
+    def test_a_path_is_shortened_in_the_middle_and_keeps_its_end(self):
+        from archivist.manager.panel.app import shortened
+
+        path = "/srv/shared/work/a-long-folder/and-a-deeper-one/the-desk"
+        self.assertEqual(shortened(path, len(path)), path)
+        self.assertEqual(shortened(path, 200), path)
+        short = shortened(path, 30)
+        self.assertEqual((len(short), short[:7], short[7], short[-22:]), (30, "/srv/sh", "…", "-a-deeper-one/the-desk"))
+        for room in (1, 2, 7, 8, 9, 20, 55):
+            self.assertLessEqual(len(shortened(path, room)), room)
+            self.assertIn("…", shortened(path, room))
+        self.assertTrue(shortened(path, 20).endswith("the-desk"))
 
 
 if __name__ == "__main__":
