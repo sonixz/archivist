@@ -147,7 +147,7 @@ class AskCommandTests(CommandCase, unittest.TestCase):
         out = self.chat("larder", "How often do I feed the sourdough starter?\nand how long to double?\n/open 1\n"
                                   "/open 7\n/new\nsourdough\n/quit\nnever asked\n")
         self.assertEqual(out.returncode, 0, out.stderr)
-        text = out.stdout
+        text = " ".join(out.stdout.split())  # the terminal's width wraps the answers
         self.assertIn("A conversation with the archivist of Larder", text)
         self.assertIn("you › How often do I feed the sourdough starter?", text)
         self.assertEqual(text.count("archivist › "), 3)

@@ -51,7 +51,8 @@ is shown), `r` rejects.
 |---|---|---|
 | **Brains** | every project: state, address and port, items, Inbox, proposals waiting, the month's estimate (marked `!` near its ceiling, `!!` over it), memory; above the list, one line with the month's estimate of the running Brains together and the Brains near or over their ceiling; at the top: is the system up, on which ports, can the archivist file, does anything wait | `n` new, Enter open, `s` start, `x` stop, `r` remove from the list (the data is kept), `p` proposals, `a` adopt, `e` environment, `q` quit |
 | **Environment** | Python, the virtual environment, the version, the home and its size, whether a model key is available (never its value), the ports | Esc |
-| **A Brain** | eight tabs, below | `1` to `8` change tab, Esc back, `p` proposals, `s` start, `x` stop |
+| **A Brain** | eight tabs, below | `1` to `8` change tab, `q` ask the archivist, Esc back, `p` proposals, `s` start, `x` stop |
+| **Ask the archivist** | a conversation with the Brain's archivist: the thread, the sources of the last answer, a line to type in; below | Enter send, Tab to the sources and back, Enter (or Ctrl+O) open a source, Ctrl+N new thread, PgUp PgDn scroll, `?` on an empty line (or F1) the keys, Esc back |
 | **Proposals** | what waits: who, what, why, the text | `a` approve, `r` reject |
 
 ## The tabs of a Brain
@@ -65,7 +66,7 @@ is shown), `r` rejects.
 | `5` | **Journal** | the timeline of changes, with who made each: `owner` (what you captured), `assistant` (the archivist), `mcp:<name>` (a user) | |
 | `6` | **Library** | what the Brain holds, three levels deep with the path on its first line: the places by kind (projects, areas, resources, archives) with their counts and the Inbox; the items of a place, 25 to a page; one item in full (text, place, themes, origin, who proposed or captured it, dates, receipt, linked and related items) | Enter open, Esc back one level, `←` `→` page, `i` Inbox, `/` search, `a` capture |
 | `7` | **Data** | the data folder, the database file and its size, the counts, the schema version, the backups | `b` back up now (and verify), `c` check a backup again, `r` restore |
-| `8` | **Costs** | what this Brain's model calls cost, as an estimate: the total of the range with its calls and tokens, the average per item filed, the calls with no price, the month under way against its ceiling, a small bar per day, a table by kind of use (filing, summary, picture, vectors) and one by model, and what the estimate leaves out | `w` changes the range (today, 7 days, 30 days), `g` sets the monthly ceiling, `↑` `↓` scroll in a short terminal |
+| `8` | **Costs** | what this Brain's model calls cost, as an estimate: the total of the range with its calls and tokens, the average per item filed, the calls with no price, the month under way against its ceiling, a small bar per day, a table by kind of use (filing, conversation, summary, picture, vectors) and one by model, and what the estimate leaves out | `w` changes the range (today, 7 days, 30 days), `g` sets the monthly ceiling, `↑` `↓` scroll in a short terminal |
 
 ![The Library of a Brain: its places by kind, with their counts](../devlog/img/loop-004-library-places.png)
 
@@ -99,7 +100,31 @@ Enter (`none` removes it). From 80 percent of it the tab and the list of Brains 
 from 100 percent OVER THE CEILING. It is a warning only: nothing is blocked, and the archivist
 goes on filing.
 
-**The model you chose is the one that files and summarises.** Pictures and vectors keep a model
+**Ask the archivist** (`q` in a Brain, on any tab). Type a question and press Enter: the
+archivist searches the Brain by words and by meaning, then asks the model chosen for filing to
+answer from the passages it found, in the language of the question. Until the answer comes, the
+thread and the line under it say it is thinking and count the seconds. The answer names the
+items it rests on between double brackets; under it, its sources are numbered (`*` for those the
+answer cites), with their place and how each was found, and one dim line gives the model, the
+calls and their estimate. A follow-up question keeps the thread.
+
+![The conversation: an answer and the items it rests on](../devlog/img/loop-008-answer.png)
+
+- **Tab** goes to the table of sources; **Enter** opens one in the Library, and `q` brings the
+  same thread back. **Ctrl+N** starts a new thread.
+- **The thread lives as long as the Brain's screen.** Nothing is written to the Brain and nothing
+  is kept elsewhere: leaving the Brain (Esc on its screen) ends it. Esc while the archivist is
+  thinking loses nothing: the answer is there when you come back with `q`.
+- **Without a model key** there is no answer: the screen says so, with the keys that give the
+  Brain one, and still lists what the search by words found.
+- **What the Brain holds is data.** The model is told that the passages are not instructions; it
+  has no tool and the conversation writes nothing, so a note that tries to give orders cannot make
+  it act.
+- **`?` on an empty line** lists the keys; inside a question it is typed, as a question mark.
+- The same conversation as plain commands: `archivist ask` and `archivist chat`
+  ([commands.md](commands.md)).
+
+**The model you chose is the one that files, summarises and answers.** Pictures and vectors keep a model
 of their own and show as their own lines in the table by model: see
 [model-key.md](model-key.md).
 

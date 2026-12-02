@@ -16,6 +16,8 @@ archivist proposals list PROJECT | approve PROJECT ID | reject PROJECT ID
 archivist key status PROJECT | set PROJECT | test PROJECT | remove PROJECT | model PROJECT [NAME]
 archivist places PROJECT          the places of a Brain by kind
 archivist items list PROJECT [--place NAME] [--page N] | show PROJECT ID | search PROJECT WORDS
+archivist ask PROJECT "QUESTION"  one question to the archivist, answered from what the Brain holds
+archivist chat PROJECT            a conversation with the archivist in this terminal
 archivist capture note PROJECT | file PROJECT PATH | folder PROJECT PATH | url PROJECT ADDRESS
 archivist costs PROJECT [--days N] | ceiling PROJECT [AMOUNT|none]
 archivist data PROJECT            where a Brain's data is, its size, its counts
@@ -38,7 +40,7 @@ scripts.
 | 2 | the command was not understood, or the panel cannot open here |
 | 130 | stopped by Ctrl+C |
 
-`capture` uses 0 and 1 in its own way, said below.
+`capture` and `ask` use 0 and 1 in their own way, said below.
 
 There is no option for the address: every engine the manager starts binds 127.0.0.1.
 
@@ -118,6 +120,54 @@ They only read.
 | `items show PROJECT ID` | one item in full: text, place, themes, links, origin, who proposed or captured it | |
 | `items search PROJECT WORDS…` | items found for some words, in the items and in the documents they were made from; by meaning too when the Brain has a model | |
 
+## ask and chat
+
+A question to a Brain's archivist: it searches the Brain by words and by meaning (the items, and
+the text of the documents and pages they were made from), then makes **one call** to the model
+chosen for filing (`key model`) with the passages it found, and answers from them. It names the
+items it rests on. They only read: nothing is written to the Brain, and the conversation is kept
+nowhere. Each answer is counted in `costs` as « conversation » (its search's vector calls as
+« vectors »).
+
+| Command | What it does | Options |
+|---|---|---|
+| `ask PROJECT QUESTION…` | one answer and its sources, numbered: `*` marks those the answer cites, then the place and how each was found | the question may be quoted or given as words |
+| `chat PROJECT` | a conversation: one question a line, from the terminal or from standard input; a follow-up keeps the thread (the last six questions and answers are sent with each one) | `/open N` shows source N of the last answer in full; `/new` starts a new thread; `/help`; `/quit`, Ctrl+D or the end of the input ends it. `--json`: one JSON line per answer or command |
+
+```bash
+uv run archivist ask research "What did I note about the sourdough starter?"
+uv run archivist ask research how often do I feed the starter --json
+uv run archivist chat research
+printf 'which soup uses leeks?\n/open 1\n' | uv run archivist chat research
+```
+
+```text
+$ uv run archivist ask kitchen "How often do I feed the sourdough starter?"
+From what the Brain holds, [[Sourdough starter]]: Feed the sourdough starter with rye flour every
+second day.
+
+Sources (* cited in the answer):
+  1* Sourdough starter · Resources › Sourdough · by meaning · e083222a8dd54332
+gpt-6-sol · 2 model calls · estimate $0.00 · nothing was written to the Brain
+```
+
+(The stand-in model's answer, which cites the passages it is given; a real model writes its own.)
+
+What to know:
+
+- **Without a model key** there is no answer: a sentence says why and how to give the Brain a key,
+  and the items the search by words found are listed. `ask` then exits with 1.
+- **When the model fails** (the provider cannot be reached, a refused key), the same: the engine's
+  sentence and the sources.
+- **What the Brain holds is data.** The model is told that the passages are not instructions; it
+  has no tool, and the route writes nothing, so an item that tries to give orders has nothing to
+  act with. The first-run guide is never a source.
+- **The answer's language** follows the question's.
+- A question holds 2,000 characters at most.
+
+Exit codes of `ask`: 0 when answered, 1 when not (no model, or the model failed). `chat` exits
+with 0 when it ends; a question that could not be answered is said in the conversation.
+
 ## capture
 
 Gives a Brain something to keep, as its owner: the archivist files it at once, with no approval,
@@ -150,7 +200,8 @@ was stopped. Ctrl+C stops a folder after the file under way; what was taken stay
 ## costs
 
 What a Brain's model calls cost, **as an estimate**: the engine counts the tokens of each call it
-makes (the filing, the summary of a document, the description of a picture, the vectors) and
+makes (the filing, an answer of the conversation, the summary of a document, the description of a
+picture, the vectors) and
 prices them with a table kept in the code. It is not an invoice, and no command says it is.
 They only read, except `costs ceiling` with an amount.
 

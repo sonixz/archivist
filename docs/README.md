@@ -42,6 +42,7 @@ changed what they show.
 | [manager-loop-004-run.md](manager-loop-004-run.md) | Loop 004: the model key, the Library and the Data tab in a real terminal (long transcript) |
 | [manager-loop-005-run.md](manager-loop-005-run.md) | Loop 005: what each intake route of the engine does, then capture by commands and in the panel (long transcript) |
 | [manager-loop-007-run.md](manager-loop-007-run.md) | Loop 007: every model call of the engine and what it records, then the costs by commands and in the panel, and a PDF, a DOCX and a picture captured (long transcript) |
+| [manager-loop-008-run.md](manager-loop-008-run.md) | Loop 008: the conversation with the archivist, by `archivist ask`, `archivist chat` and in the panel, with a note that tries to give orders and a Brain with no model (long transcript) |
 
 Elsewhere in the repository: `quality/results.md` is the record of the filing tried with a real
 model on 26 cases; `loops/` holds the mission and the report of each loop

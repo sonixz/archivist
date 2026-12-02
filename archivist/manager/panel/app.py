@@ -2299,8 +2299,8 @@ class ConversationScreen(PanelScreen):
     TYPING_KEYS = [("enter", "Send the question; on a source, open it in the Library"),
                    ("tab", "Between the question and the sources"),
                    ("↑ ↓", "Choose a source (on the sources)"),
-                   ("pgup pgdn", "Scroll the thread"),
-                   ("? or f1", "These keys (? on an empty line; in a question it is typed)")]
+                   ("pg↑ pg↓", "Scroll the thread (PgUp, PgDn)"),
+                   ("? · f1", "These keys (? on an empty line; in a question it is typed)")]
 
     def __init__(self, slug: str, name: str, talk: dict[str, Any]) -> None:
         super().__init__()

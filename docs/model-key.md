@@ -87,6 +87,8 @@ is the one the filing was measured with ([quality/results.md](../quality/results
 Since Loop 007 the model you choose files **and summarises**: a captured file or page is
 summarised with it, and falls back to `gpt-4o-mini` like the filing when the provider refuses
 the model. A model that writes differently summarises differently, and at its own price.
+Since Loop 008 it also **answers your questions** (`q` in a Brain, `archivist ask`, `archivist
+chat`): one call per question, counted in the Costs tab as « conversation ».
 Two uses keep a model of their own whatever you choose, and show as their own lines in the Costs
 tab: pictures are described by `gpt-4o-mini`, vectors are made by `text-embedding-3-small`.
 

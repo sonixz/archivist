@@ -507,12 +507,13 @@ def wrap(text: str, indent: str = "") -> str:
                      for p in str(text).splitlines())
 
 
-def answer_lines(a: dict[str, Any]) -> list[str]:
+def answer_lines(a: dict[str, Any], lead: str = "") -> list[str]:
     """An answer as the terminal shows it: the answer (or why there is none), its sources numbered with how each
-    was found (* when the answer cites it), and one line on the model and the estimate."""
-    lines = [wrap(a["answer"])] if a["answered"] else []
+    was found (* when the answer cites it), and one line on the model and the estimate. `lead` starts the first
+    line (« archivist › » in a conversation) and is wrapped with it."""
+    lines = [wrap(lead + a["answer"])] if a["answered"] else []
     if a["notice"]:
-        lines.append(wrap(a["notice"]))
+        lines.append(wrap(("" if lines else lead) + a["notice"]))
     if a["sources"]:
         lines += ["", "Sources" + (" (* cited in the answer)" if any(s["cited"] for s in a["sources"]) else "") + ":"]
         for s in a["sources"]:
@@ -606,7 +607,7 @@ def cmd_chat(m: Manager, args: argparse.Namespace) -> int:
         last = a
         if a["answered"]:
             thread = (thread + [a["turn"]])[-THREAD_KEPT:]
-        print(json.dumps(a, ensure_ascii=False) if args.json else "\narchivist › " + "\n".join(answer_lines(a)).lstrip())
+        print(json.dumps(a, ensure_ascii=False) if args.json else "\n" + "\n".join(answer_lines(a, "archivist › ")))
 
 
 # ---------------------------------------------------------------------- capture

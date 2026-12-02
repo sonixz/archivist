@@ -57,7 +57,8 @@ uv run archivist
 
 `uv sync --locked` installs the pinned packages into `.venv`. `uv run archivist` opens the
 control panel (a terminal of 80 x 24 at least). It is keyboard only: every screen lists its
-keys on its last line, `?` lists them all, Escape goes back and changes nothing, `q` quits.
+keys on its last line, `?` lists them all, Escape goes back and changes nothing, `q` quits from the
+list of Brains (inside a Brain it asks the archivist a question).
 
 No model key at hand? `export ARCHIVIST_ASSISTANT_PROVIDER=fake` first: the archivist then files
 with the stand-in model the tests use, with no key and no outside call.
@@ -78,6 +79,9 @@ From the empty panel to a connected agent:
 5. `8` shows the **costs**: an estimate of what this Brain's model calls cost, today, over 7
    days and over 30, by kind of use and by model; `g` sets a monthly ceiling that warns and
    blocks nothing. It is an estimate from the engine's own count, not the provider's invoice.
+6. `q` **asks the archivist** a question: it answers from what the Brain holds, with the model
+   you chose, and names the items it rests on; Enter on one opens it. Follow-up questions keep
+   the thread. It reads only, and the conversation is kept nowhere.
 
 The same without the panel, as plain commands:
 
@@ -86,6 +90,8 @@ uv run archivist projects create "Research"
 uv run archivist key set research
 uv run archivist users add research "my agent"
 uv run archivist capture note research --title "Garden compost" --text "Compost needs air and water."
+uv run archivist ask research "What did I note about compost?"
+uv run archivist chat research
 uv run archivist costs research
 uv run archivist status
 ```
