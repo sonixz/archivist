@@ -8,7 +8,7 @@ one folder on your machine, in SQLite.
 
 ![The result of a capture: where the archivist filed the note, and who the journal names](devlog/img/loop-005-result-note.png)
 
-[Front page](index.html) · [Devlog](devlog/index.html) · [Status](STATUS.md) ·
+[Site](https://sonixz.github.io/archivist/) · [Front page](index.html) · [Devlog](devlog/index.html) · [Status](STATUS.md) ·
 [Documents](docs/README.md)
 
 Archivist is the engine of Second Brain GD, a desktop app, extracted into a repository of its
@@ -139,7 +139,7 @@ a command, and a way to check a token by hand.
 | [devlog](devlog/index.html) | one page per loop, with pictures of the real panel |
 
 The devlog and the [front page](index.html) are HTML: GitHub shows their source, so open them
-from a clone, or from the project's site once the owner publishes one.
+from a clone, or on the project's site: <https://sonixz.github.io/archivist/>.
 
 ## Contributing and security
 

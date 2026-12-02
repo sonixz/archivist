@@ -12,8 +12,18 @@ sees its data and backups. Since Loop 005 the owner fills a Brain without an age
 a folder or a web address given in the panel (`a`) or by `archivist capture`, filed by the
 archivist. The same actions exist as plain commands. 398 tests pass offline on
 Python 3.12 and 3.13. Since Loop 006 the files are ready to be read by a stranger (a short README,
-reference documents, a security page, a front page); the repository itself is still private. It is local only and not safe to expose on a network. The repository is on
-GitHub, private, since 2026-11-30 (`sonixz/archivist`).
+reference documents, a security page, a front page). It is local only and not safe to expose on a
+network. The repository is public on GitHub since 2026-12-01 (`sonixz/archivist`), with a front
+page at <https://sonixz.github.io/archivist/> and a first pre-release, v0.1.0.
+
+## The opening (2026-12-01)
+
+The owner opened the repository the same day, after Loop 006. The public repository starts from
+one commit; the history before it stays in a private archive. Done: the description and topics,
+private vulnerability reporting, the static site served from the root of `main`, the tag
+`v0.1.0` and a pre-release, after a green CI run on Python 3.12 and 3.13. Checked without an
+account: the repository, the release, the front page, the devlog and the pictures answer; the
+archive does not. The dependency updates Dependabot opened were not looked at.
 
 ## Loop 006 (2026-12-01): ready to be public
 

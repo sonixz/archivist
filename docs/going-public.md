@@ -1,5 +1,8 @@
 # Going public: the text and the checklist
 
+> **Done on 2026-12-01.** The repository was opened by these steps, the same day. The page is
+> kept as a record of how; the boxes below were not ticked one by one.
+
 For the owner. Loop 006 (2026-12-01) made the repository ready to be read by a stranger; it did
 not open it. This page holds what is typed on GitHub that day, and the steps, in order. Nothing
 here was done: each step is an act of the owner.
