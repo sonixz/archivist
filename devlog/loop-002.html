@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 002 · End to end · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 002 · 2026-11-30</p>
+<h1>End to end</h1>
+<p class="meta">Real MCP clients, the archivist's rules under trial, and a Brain of a real size.</p>
+
+<h2>What started it</h2>
+<p>On 2026-11-30 the owner said to go on with this loop, and gave the order of what comes after: isolation, then
+a deployment on a cloud machine.</p>
+<p>Loop 001 had proved that the engine stands alone, with calls made by hand. This loop asks whether it holds
+when real agents use it, when someone tries to make it file the same thing twice, and when the Brain is large.</p>
+
+<h2>Real coding agents</h2>
+<p>Two agents were connected with the README's configuration block and a token each, with the real model
+filing. The full transcript is <code>docs/agents-trial.md</code>.</p>
+<pre>=== agent 1 (Claude Code, headless) proposes
+Tools called, in order: overview, propose_item, my_proposals.
+The receipt, word for word:
+"A note on SIGTERM and cleanup under uvicorn, filed in Resources › Python services. New place created."
+
+=== restart
+=== agent 2 (Claude Code, another token, read level) looks for it
+Title: "SIGTERM under uvicorn can skip finally blocks" · Filed under: "Python services"
+It was proposed by claude-code.
+propose_item isn't among the tools I have. […] "Checked on a second machine" is not saved anywhere.
+
+=== agent 3 (Codex, headless) reads with the second token
+mcp: archivist/search (completed)
+The first item is "SIGTERM under uvicorn can skip finally blocks", in Python services.
+
+=== the journal
+create_note | mcp:claude-code | SIGTERM under uvicorn can skip finally blocks</pre>
+<p>The read-level agent could not propose, and said so instead of looking for another way: at its level the
+tool is not listed at all.</p>
+
+<h2>The archivist's rules, tried on purpose</h2>
+<div class="wrap"><table>
+<tr><th>Trial</th><th>As found</th><th>Now</th></tr>
+<tr><td>The same item under its first title, after the archivist renamed it</td><td>accepted: two items</td><td>refused, the receipt names the item and says it was renamed</td></tr>
+<tr><td>Two waiting proposals with the same title, both approved</td><td>two items</td><td>the second fails with a receipt</td></tr>
+<tr><td>A change that changes nothing</td><td>answered « linked », « moved »</td><td>answered « nothing changed »</td></tr>
+<tr><td>Where an agent's item came from</td><td>shown as typed by hand</td><td>shown as proposed by an agent, with its source</td></tr>
+<tr><td>Search by meaning after a proposal</td><td>up to thirty seconds late</td><td>within seconds</td></tr>
+<tr><td>An item left in the Inbox for lack of a model</td><td>waited for ever</td><td>filed when a model arrives, 25 at a time</td></tr>
+<tr><td>The same content under another title</td><td>two items</td><td>unchanged: a product question</td></tr>
+<tr><td>Two items that contradict each other</td><td>both filed, no flag</td><td>unchanged: a product question</td></tr>
+<tr><td>A correction, then a rewind for its author only</td><td>works</td><td>unchanged</td></tr>
+</table></div>
+<p>With the real model, after the quality run:</p>
+<pre>first title: Connection pool size for the API workers | now: API worker database connection pool size
+ -> {"refused": "already in the Brain: « API worker database connection pool size » (…), proposed before
+     as « Connection pool size for the API workers » and renamed by the archivist; propose a change to it instead"}</pre>
+
+<h2>How good is the filing</h2>
+<p>26 cases written for the purpose, English and French, filed by the real model on a new Brain
+(<code>quality/results.md</code>).</p>
+<div class="wrap"><table>
+<tr><th>What is judged</th><th class="num">Right</th></tr>
+<tr><td>The kind of place (project, area, resource)</td><td class="num">24 of 24</td></tr>
+<tr><td>An acceptable place</td><td class="num">24 of 24</td></tr>
+<tr><td>The links one expected</td><td class="num">6 of 10</td></tr>
+<tr><td>Kept in the Inbox, or not, as expected</td><td class="num">26 of 26</td></tr>
+<tr><td>The type of a typed item</td><td class="num">2 of 2</td></tr>
+</table></div>
+<p>About half a cent per item by the engine's own price table (0.13 USD for the 26), 1.9 to 3.7 seconds each.
+The four missed links were between items filed in the same place. 18 of the 26 titles were rewritten.</p>
+
+<h2>A Brain of a real size</h2>
+<p>Synthetic items, vectors from the fake model, one run per size (<code>docs/scale.md</code>).</p>
+<div class="wrap"><table>
+<tr><th></th><th class="num">1,000</th><th class="num">5,000</th><th class="num">10,000</th></tr>
+<tr><td>Start until the health route answers (s)</td><td class="num">2.67</td><td class="num">2.57</td><td class="num">2.54</td></tr>
+<tr><td>Memory at rest (MB)</td><td class="num">55</td><td class="num">64</td><td class="num">76</td></tr>
+<tr><td>Memory at the peak (MB)</td><td class="num">63</td><td class="num">73</td><td class="num">87</td></tr>
+<tr><td>A search over MCP, median (ms)</td><td class="num">20</td><td class="num">43</td><td class="num">82</td></tr>
+<tr><td>A proposal over MCP, fake model, median (ms)</td><td class="num">44</td><td class="num">99</td><td class="num">328</td></tr>
+<tr><td>Database on disk (MB)</td><td class="num">5</td><td class="num">25</td><td class="num">50</td></tr>
+</table></div>
+<p class="note">What these figures do not hold: real vectors are twenty-four times longer. Measured apart, the
+vector part of one search at 10,000 items would take about 440 ms; and computing the related ideas of a new
+Brain of 10,000 items took fourteen minutes. Both are the engine's own code.</p>
+
+<h2>A stop in the middle of a filing</h2>
+<p>Proposals were sent, the engine was stopped while filing, then restarted, twice. Nothing lost, nothing
+applied twice, nothing stuck: what was approved and not yet filed was filed at the next start
+(<code>docs/stop-and-restart.md</code>).</p>
+
+<h2>Tests</h2>
+<pre>Python 3.12.3:  Ran 245 tests in 199.228s   OK (skipped=1)
+Python 3.13.15: Ran 245 tests in 129.921s   OK (skipped=1)
+ruff check archivist tests tools quality:   All checks passed!</pre>
+<p class="note">209 before, 36 new, none removed. The skipped test needs Tesseract. The piloting session ran the
+suite again on 3.12 after the build: 245, OK.</p>
+
+<h2>Found and not fixed</h2>
+<div class="card"><ul>
+<li>While the engine files a trusted client's proposal, it answers nobody: the model call runs on the server's
+event loop. The health route waited up to 3.9 seconds.</li>
+<li>A write transaction stays open during the model call.</li>
+<li>A client's first proposal copies the whole database as a restore point.</li>
+<li>The archivist's own filing has no author in the journal.</li>
+</ul></div>
+
+<h2>What is left</h2>
+<ul>
+<li>The engine's own interface in the terminal, decided by the owner during this loop: Loop 003.</li>
+<li>Isolation and hardening, then a deployment on one machine.</li>
+<li>Real vectors end to end at size; a real Brain made by the desktop app; the CI workflow.</li>
+<li>The repository has no remote: nothing is pushed.</li>
+</ul>
+<p class="note">Report: <code>loops/002-report.json</code>. Mission: <code>loops/002-mission.md</code>.</p>
+</main>
+</body>
+</html>

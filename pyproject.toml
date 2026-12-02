@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "archivist"
+dynamic = ["version"]
+description = "A local knowledge store with an archivist that files what agents propose, served over MCP."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.12,<3.14"
+# The direct dependencies of second-brain-gd's engine/requirements.in at 49fdae7, same pins, minus websockets
+# (it served the speech relays, which stayed in the desktop app).
+dependencies = [
+    "fastapi==0.115.12",
+    "uvicorn==0.34.2",
+    "psutil==7.0.0",
+    # Documents: PDF text and page images (PDFium, prebuilt wheels, no system install).
+    "pypdfium2==4.30.0",
+    # The control panel in the terminal (archivist.manager.panel), installed by default with the engine. Pure Python.
+    # Imported only when the panel opens: never by the engine, the API or the plain commands (a test checks).
+    "textual==8.2.8",
+]
+
+[project.scripts]
+archivist = "archivist.manager.cli:main"
+
+[dependency-groups]
+# Tools of the tests and of CI, never imported by the package.
+dev = [
+    "setuptools==84.2.1",
+    "ruff==0.17.6",
+]
+# The official MCP Python SDK, for tools/mcp_client_trial.py and its test only: a client of the engine, never
+# imported by the package. Installed by default with `uv sync`; `uv sync --no-group mcp-sdk` leaves it out (the
+# test is then skipped and says why).
+mcp-sdk = [
+    "mcp==2.3.0",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "archivist.VERSION" }
+
+[tool.setuptools.packages.find]
+include = ["archivist*"]
+
+[tool.setuptools.package-data]
+# The schema: twenty SQL files, byte for byte those of second-brain-gd (their checksums are recorded in every Brain).
+"archivist.database" = ["migrations/*.sql"]
+
+[tool.uv]
+default-groups = ["dev", "mcp-sdk"]
+# The transitive versions of the source's engine/requirements.lock at 49fdae7: the combination its 356 tests ran on.
+constraint-dependencies = [
+    "annotated-types==0.8.0",
+    "anyio==4.16.0",
+    "click==8.5.0",
+    "h11==0.16.0",
+    "idna==3.20",
+    "pydantic==2.14.2",
+    "pydantic-core==2.50.2",
+    "starlette==0.46.2",
+    "typing-extensions==4.16.0",
+    "typing-inspection==0.4.4",
+]
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+
+[tool.ruff.lint]
+# Errors only (syntax, undefined names, unused imports): the code came over as it was, and a restyle would hide
+# what the extraction changed.
+select = ["E9", "F"]

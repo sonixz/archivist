@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "loop0.report/1",
+  "projectId": "archivist",
+  "loopId": "loop-005",
+  "summary": "The owner now fills a Brain without an agent. One key in the panel (`a`, on Overview and Library) or `archivist capture note|file|folder|url` gives a Brain a note, a file, a folder or a web address; the archivist files it at once and the result says where and why, or why it stays in the Inbox. The journal names the owner. A folder is counted first and never starts without a yes. 376 tests pass on Python 3.12 and 3.13 (328 before). The piloting session ran the commands with the real model: a note, a file, a page and a folder were filed, a capture made with no key was filed when the key arrived. Partly met: a file's item holds a summary, not the file's text (the text is searchable, the original kept). Not done: the panel's dialog with the real model, duplicates of typed notes. Found and not fixed: the web fetch follows a redirect to a local address unchecked.",
+  "delivered": [
+    "Capture in the manager's core and client: note, file, web address, folder (count, progress, stop); each result says the place, whether it is new, the themes, the receipt, the journal, or the reason the item waits. 30 tests.",
+    "`archivist capture note|file|folder|url` with --json, --title, --text or standard input, --dry-run and --yes for a folder; exit code 0 added, 1 refused, already there, or a folder that left a file out. 11 tests.",
+    "The panel: `a` on Overview and Library, a dialog with four choices, the result window, Enter opens the item in the Library, `x` stops a folder; readable at 80 columns. 7 pilot tests.",
+    "Engine: `capture` on POST /brain/notes, /sources/file and /sources/url writes a journal line « created » by `owner`; without it the routes behave as before.",
+    "Engine: what the owner captured with no model is filed when a key is saved or at the next start, like what agents proposed.",
+    "The manager's search also returns items whose document holds the words; an item says where its original is kept and who captured it.",
+    "docs/manager-loop-005-run.md: what each intake route of the engine really does (tried by hand), then 41 commands and 27 screens in a real terminal on throwaway Brains. 21 pictures from the real panel. README updated.",
+    "STATUS, BACKLOG, PRODUCT, ARCHITECTURE updated; the devlog entry."
+  ],
+  "changedFiles": [
+    "CLAUDE.md",
+    "README.md",
+    "archivist/api/brain_routes.py",
+    "archivist/manager/cli.py",
+    "archivist/manager/client.py",
+    "archivist/manager/core.py",
+    "archivist/manager/panel/app.py",
+    "archivist/mcp/proposals.py",
+    "archivist/sources/routes.py",
+    "docs/manager-loop-005-run.md",
+    "tests/python/manager_support.py",
+    "tests/python/test_manager_capture.py",
+    "tests/python/test_manager_cli_capture.py",
+    "tests/python/test_panel_capture.py",
+    "tools/archivist_local_pages.py",
+    "tools/engine_local_pages.py",
+    "tools/local_pages.py",
+    "tools/panel_screenshots.py",
+    "devlog/img/loop-005-*.svg and .png (21 screens)",
+    "STATUS.md",
+    "BACKLOG.md",
+    "PRODUCT.md",
+    "ARCHITECTURE.md",
+    "devlog/index.html",
+    "devlog/loop-005.html",
+    "loops/005-mission.md",
+    "loops/005-report.json"
+  ],
+  "decisions": [
+    "Confirmed by the owner (2026-12-01): capture first, then isolation (the owner agreed to the session's proposal).",
+    "The owner's capture needs no approval: the archivist files it at once; only agents propose. Proposed by the session, built so; the owner may still refuse it.",
+    "Capture is two calls: the engine's intake route, then /assistant/classify. No new route.",
+    "A folder is walked by the manager and given file by file to /sources/file. The engine's vault import (/brain/import) is not used: it imports in one transaction around the archivist and writes nothing in the journal.",
+    "One key (`a`) on two tabs, no eighth tab; a sixth command group `capture`.",
+    "Paths are not confined and the address check was not changed in this loop; both are written on the hardening list.",
+    "A local page server and a test engine that accepts exactly one local address live under tools/, outside the package: the real engine still refuses every local address.",
+    "The real-model run was made by the piloting session only, with the key read from the system's credential store, passed to the command's standard input, removed from the throwaway Brain afterwards. Only texts written for the purpose were sent; the one outside address fetched was https://example.com/.",
+    "The two warnings of the rendered mission are false alarms: leaving item editing and other providers out of scope breaks neither promise.",
+    "The build agent's terminal run used a short folder under /tmp instead of the session's scratch folder, because the long path wrapped in every screen; both were removed."
+  ],
+  "tests": [
+    {
+      "command": "uv run python -m unittest discover -s tests/python -t . (Python 3.12.3, build agent)",
+      "result": "passed",
+      "notes": "Ran 376 tests in 652.080s, OK (skipped=1). 328 before, 48 new, none removed or weakened."
+    },
+    {
+      "command": "The same suite, piloting session, no OPENAI_API_KEY (Python 3.12.3)",
+      "result": "passed",
+      "notes": "Ran 376 tests in 650.558s, OK (skipped=1)."
+    },
+    {
+      "command": "The same suite on Python 3.13.15 (separate environment, piloting session)",
+      "result": "passed",
+      "notes": "Ran 376 tests in 501.506s, OK (skipped=1)."
+    },
+    {
+      "command": "uv run ruff check archivist tests tools quality",
+      "result": "passed",
+      "notes": "All checks passed."
+    },
+    {
+      "command": "Real model (gpt-6-sol), by the commands, throwaway Brain: capture note with no key, key set, capture note, file, file again, url, local url, folder --dry-run, folder --yes",
+      "result": "passed",
+      "notes": "No key: the note stayed in the Inbox, then was filed within 3 s of the key being saved, no restart. Note filed in 3.0 s in a new place; Markdown file in 6.9 s in the same place, linked to 1 item; the same file again: already there, exit 1; https://example.com/ fetched and filed in 4.5 s; http://127.0.0.1:9/ refused in one line; folder of three: 2 filed, blob.bin refused, exit 1. Six items in five places, Inbox 0."
+    },
+    {
+      "command": "After the real run: key removed, a search of the throwaway home for anything shaped like a key",
+      "result": "passed",
+      "notes": "Nothing found; the engine was stopped."
+    },
+    {
+      "command": "The panel in a real terminal (tmux, WSL), stand-in model: docs/manager-loop-005-run.md",
+      "result": "passed",
+      "notes": "Build agent; note, file, folder with a stop, a page served locally through the test engine, no model then a key through a provider stub."
+    },
+    {
+      "command": "git -C /path/to/second-brain-gd status --short; rev-parse --short HEAD",
+      "result": "passed",
+      "notes": "Empty status, HEAD 49fdae7."
+    },
+    {
+      "command": "The capture dialog of the panel with the real model",
+      "result": "not_run",
+      "notes": "Only the commands met the real model; the panel shares their functions."
+    },
+    {
+      "command": "PDF, DOCX, pictures, a large file, a folder of hundreds through the manager",
+      "result": "not_run",
+      "notes": "Text and Markdown files only."
+    },
+    {
+      "command": "Ctrl+C in a real terminal; a desktop clipboard; another terminal than tmux under WSL",
+      "result": "not_run",
+      "notes": "Tests send the signal; the run used tmux's paste."
+    },
+    {
+      "command": ".github/workflows/ci.yml on GitHub",
+      "result": "not_run",
+      "notes": "The result is not readable from the piloting session."
+    }
+  ],
+  "blockers": [],
+  "remainingWork": [
+    "A file's item holds the model's summary (the first 600 characters without a model), not the file's text; the whole text is indexed and the original kept. The owner decides whether the full text should be the item.",
+    "A typed note is not compared with what the Brain holds: the same note twice is two items.",
+    "The fetch of a web address checks the first host only: a redirect to a local or private address is followed. For the hardening loop.",
+    "A path given to capture is read with the user's rights, anywhere on the machine. For the hardening loop.",
+    "Filing a very long note of repeated words is slow: 109 s for 150,000 characters with the stand-in, in the full-text search for related items. Agents' proposals meet it too.",
+    "No estimate of a folder's cost; a stop acts between two files only.",
+    "A plain-text page gets the host as its title; receipts of the stand-in are in French.",
+    "The capture dialog and the key dialog of the panel with the real provider; other terminals.",
+    "Everything carried from Loop 004: Brains not isolated, the owner token in the engine's environment, the engine silent while it files a trusted proposal, /health writing to the database, MCP calls kept in memory, the Library read only.",
+    "The owner's: accept Loops 003, 004 and 005; the licence, the names."
+  ],
+  "recommendedNextSteps": [
+    "Loop 006: isolation and hardening, starting with the model call off the event loop, the redirect check and the paths a capture may read.",
+    "Then the conversation with the archivist (distil and express).",
+    "The owner tries `a` in their own terminal with a real key: it is the one path of this loop the session could not walk."
+  ],
+  "reportedAt": "2026-12-01T12:00:00Z",
+  "submittedBy": "Claude Code (Claude Fable 5.2), piloting session loop0, with a build agent",
+  "cost": {
+    "durationSeconds": null,
+    "inputTokens": null,
+    "outputTokens": null,
+    "usd": null
+  }
+}

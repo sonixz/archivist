@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 004 · A Brain one can use · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--soft); font-size: 0.9rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 004 · 2026-11-30</p>
+<h1>A Brain one can use from the panel</h1>
+<p class="meta">The model key, the content, the data.</p>
+
+<h2>What started it</h2>
+<p>On 2026-11-30 the owner started a first Brain and said what was missing: the panel showed that the Brain was
+there and little more, nothing about its databases, and the Brain had been given no model key.</p>
+<p>The owner tried the panel of Loop 003 on a first Brain. It started, and then there was nothing to see and no way
+to give it a model key without leaving the panel. This loop closes that gap.</p>
+
+<h2>What one sees</h2>
+<figure>
+<img src="img/loop-004-new-brain.png" alt="The Overview of a new Brain: five counters at zero, then three numbered steps: give it a model key, create a user for your agent, connect the agent to its address.">
+<figcaption>A new Brain says what it is and what to do next, with the keys to press.</figcaption>
+</figure>
+<figure>
+<img src="img/loop-004-key-dialog.png" alt="The model key dialog over the Archivist tab: a field where the key shows as dots, and a paragraph saying the provider checks it before it is kept and that it is never shown again.">
+<figcaption>The model key: typed as dots, checked by the provider before it is kept, never shown again.</figcaption>
+</figure>
+<figure>
+<img src="img/loop-004-library-places.png" alt="The Library tab: places grouped by kind (Inbox, Projects, Areas, Resources, Archives) with the number of items in each.">
+<figcaption>The Library: the places by kind. Enter opens a place, then an item; Escape goes back one level.</figcaption>
+</figure>
+<figure>
+<img src="img/loop-004-data.png" alt="The Data tab: the data folder, the database with its size and schema version, the counts, where backups go, and a table of backups with the time, kind, size and whether each was verified.">
+<figcaption>The Data tab: where the Brain lives on disk, how much it holds, its backups.</figcaption>
+</figure>
+
+<p>Twenty screens are in <code>devlog/img/</code>, taken from the real panel on running engines.</p>
+
+<h2>The same as commands</h2>
+<pre>$ archivist key status "Key check"
+The archivist cannot file: no model.
+Give it one: archivist key set Key check
+
+$ printf '%s' "$WRONG" | archivist key set "Key check"
+archivist: the key was refused, nothing was saved: OpenAI rejected this key (401).
+
+$ … | archivist key set "Key check"
+The provider accepted the key; it is saved in this Brain.
+It will not be shown again, by this command or by the panel.
+
+$ archivist places "Key check"
+KIND       PLACE            ITEMS
+Inbox      Inbox            0
+Resources  Bread Baking     1
+Resources  PostgreSQL       1</pre>
+<p class="note">From the piloting session's run with the real provider. The item that waited in the Inbox was filed
+within three seconds of the key being saved, without a restart. The key is read from standard input or a hidden
+prompt, never from an argument.</p>
+
+<h2>What was checked</h2>
+<div class="wrap"><table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>The whole suite, offline, no key</td><td>328 tests, 1 skipped (Tesseract), Python 3.12.3 and 3.13.15; 286 before</td></tr>
+<tr><td>The key appears nowhere</td><td>searched in the screens, the outputs, the pictures, the errors and every file the manager writes</td></tr>
+<tr><td>A wrong key</td><td>refused by the real provider, nothing saved, the state before stays</td></tr>
+<tr><td>The real key, by the commands</td><td>accepted; the waiting item filed; a second item filed in a new place; the key removed afterwards</td></tr>
+<tr><td>The Library on 300 items</td><td>places, pages of 25, one item, search, in a real terminal (<code>docs/manager-loop-004-run.md</code>)</td></tr>
+<tr><td>Backup and restore</td><td>a backup reads back; a restore brought 301 items back to 300, on a throwaway Brain</td></tr>
+<tr><td>80 columns</td><td><code>?</code> lists every key of every screen</td></tr>
+</table></div>
+
+<h2>What is not done</h2>
+<ul>
+<li>The key dialog of the panel was tried against a local stand-in of the provider; only the commands met the real
+one.</li>
+<li>If the provider cannot be reached, the engine keeps the key unchecked, and the panel says so.</li>
+<li>The Library reads only: moving, linking or trashing an item from the panel does not exist.</li>
+<li>Nothing can be captured from the panel yet: a Brain still fills only through what agents propose.</li>
+<li>One terminal was tried (tmux on Linux under WSL).</li>
+<li>Brains are still not isolated from each other; the engine is still local only.</li>
+</ul>
+
+<h2>Next</h2>
+<p>Proposed: capture from the panel (a note, a file, a folder, a web address), then isolation and hardening, which
+stays mandatory before any exposure on a network. The owner decides the order.</p>
+</main>
+</body>
+</html>

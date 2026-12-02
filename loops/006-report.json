@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "loop0.report/1",
+  "projectId": "archivist",
+  "loopId": "loop-006",
+  "summary": "The files of the repository are ready to be read by a stranger; nothing was opened. The owner's quoted words and the private references left 20 files (decisions stay, in English, dated; no result changed), and a check run with the tests keeps them out. The README is a first visit of 160 lines; the reference lives in six new documents under docs/. SECURITY.md, a fuller CONTRIBUTING.md and a front page (index.html, light and dark, no script) were added, with docs/going-public.md for the day of opening. 398 tests pass (376 before). The history still holds what was cleaned: the public repository must start from one commit, which is the owner's act. Not checked: the front page served by a host, the clone from the public address, the GitHub settings steps.",
+  "delivered": [
+    "Cleaning of STATUS, BACKLOG, VISION, five devlog pages, the missions and reports of Loops 001 to 005 and two documents: the owner's quoted words became decisions in plain English; build-machine paths, ids of private notes, a vendor's name and what concerns work outside the repository were removed or generalised. loops/README.md says the records were cleaned on 2026-12-01, wording only.",
+    "tools/check_public.py and tests/python/test_public.py (22 tests): fail on a build-machine path, a key-shaped string, a few words, quoted French speech; walk the relative links and pictures of the root documents, docs/ and index.html.",
+    "README.md for a first visit, 160 lines (458 before). New under docs/: README (an index), commands, panel, configuration, engine-api, mcp, capture.",
+    "SECURITY.md (local only, the known weaknesses, private reporting through GitHub), CONTRIBUTING.md rewritten, docs/going-public.md (description, topics, the steps of the day of opening, rehearsed against a local bare repository for the git part).",
+    "index.html at the root and .nojekyll: the front page, with four real screens and a real run with a real model; looked at in a headless browser at 390 and 1280 pixels, light and dark.",
+    "The Environment picture of Loop 003: two build-machine paths replaced by a placeholder in the SVG, the PNG drawn again, said in the devlog page.",
+    "STATUS, BACKLOG, the devlog entry and its two pictures."
+  ],
+  "changedFiles": [
+    ".nojekyll",
+    "BACKLOG.md",
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "README.md",
+    "SECURITY.md",
+    "STATUS.md",
+    "VISION.md",
+    "devlog/img/loop-003-environment.png",
+    "devlog/img/loop-003-environment.svg",
+    "devlog/img/loop-006-front-page-phone.png",
+    "devlog/img/loop-006-front-page.png",
+    "devlog/index.html",
+    "devlog/loop-001.html",
+    "devlog/loop-002.html",
+    "devlog/loop-003.html",
+    "devlog/loop-004.html",
+    "devlog/loop-005.html",
+    "devlog/loop-006.html",
+    "docs/README.md",
+    "docs/capture.md",
+    "docs/commands.md",
+    "docs/configuration.md",
+    "docs/engine-api.md",
+    "docs/first-run-transcript.md",
+    "docs/going-public.md",
+    "docs/mcp.md",
+    "docs/panel.md",
+    "docs/scale.md",
+    "index.html",
+    "loops/001-mission.md",
+    "loops/001-report.json",
+    "loops/002-mission.md",
+    "loops/002-report.json",
+    "loops/003-mission.md",
+    "loops/003-report.json",
+    "loops/004-mission.md",
+    "loops/004-report.json",
+    "loops/005-mission.md",
+    "loops/005-report.json",
+    "loops/006-mission.md",
+    "loops/006-report.json",
+    "loops/README.md",
+    "tests/python/test_public.py",
+    "tools/check_public.py"
+  ],
+  "decisions": [
+    "Confirmed by the owner (2026-12-01): prepare the repository for going public and a front page.",
+    "Confirmed by the owner (2026-12-01): their quoted words are removed everywhere; decisions stay.",
+    "Confirmed by the owner (2026-12-01): the public repository starts from a new history; the present one stays private.",
+    "Confirmed by the owner (2026-12-01): the front page is hosted by GitHub's static pages, from the repository.",
+    "Said by the owner (2026-12-01): isolation and hardening come back later and are to be defined together.",
+    "The front page is one static file at the root, served with the devlog, with no build step.",
+    "Documents are linked from the front page by their GitHub address, so that they render; they lead somewhere only once the repository is public.",
+    "The one picture with build-machine paths was redacted rather than taken again; the devlog says so.",
+    "Three lines of VISION were reworded to drop what concerns work outside the repository; the owner is asked to read them.",
+    "Still proposed, for the owner: the MIT licence and the copyright line."
+  ],
+  "tests": [
+    {
+      "command": "uv run python -m unittest discover -s tests/python -t . (Python 3.12.3, build agent)",
+      "result": "passed",
+      "notes": "Ran 398 tests in 699.977s, OK (skipped=1). 376 before, 22 new."
+    },
+    {
+      "command": "uv run python -m unittest tests.python.test_public (piloting session, after its own changes)",
+      "result": "passed",
+      "notes": "Ran 22 tests in 2.951s, OK."
+    },
+    {
+      "command": "uv run ruff check archivist tests tools quality",
+      "result": "passed",
+      "notes": "All checks passed."
+    },
+    {
+      "command": "python3 tools/check_public.py",
+      "result": "passed",
+      "notes": "Nothing found in the tracked files, with no exception left for a picture."
+    },
+    {
+      "command": "The README's commands on a clean local clone, stand-in model (build agent)",
+      "result": "passed",
+      "notes": "uv sync, the panel, projects create, users add, capture note, status, projects stop: all exit 0. The Brain took port 8766 because 8765 was in use."
+    },
+    {
+      "command": "index.html in a headless browser at 390 and 1280 pixels, light and dark, from the file system",
+      "result": "passed",
+      "notes": "Two faults seen and fixed: the first block was not aligned with the rest, pictures of the gallery were cut."
+    },
+    {
+      "command": "The git steps of docs/going-public.md against a local bare repository (build agent)",
+      "result": "passed",
+      "notes": "One commit, all files."
+    },
+    {
+      "command": "The CI on GitHub after the push, Python 3.12 and 3.13",
+      "result": "passed",
+      "notes": "Run 46770650875 on commit e1941bd: both jobs succeeded."
+    },
+    {
+      "command": "git clone from the public address; archivist key set as the README writes it",
+      "result": "not_run",
+      "notes": "The repository is private; the key command calls the provider."
+    },
+    {
+      "command": "The front page served by a host; the GitHub settings steps of the checklist",
+      "result": "not_run",
+      "notes": "Nothing was published; the settings steps were written from memory."
+    },
+    {
+      "command": "The whole suite by the piloting session on its machine",
+      "result": "not_run",
+      "notes": "Run by the build agent locally and by the CI on both Python versions."
+    }
+  ],
+  "blockers": [],
+  "remainingWork": [
+    "The opening itself: the owner confirms the licence and the copyright line, then follows docs/going-public.md. The present repository must never be made public as it is: its history holds what was cleaned.",
+    "The owner reads the three reworded lines of VISION.",
+    "The front page on a real host and on a real phone; a screen reader.",
+    "The README's picture shows the stand-in model's French sentence.",
+    "LOOP.md, written by the tool that renders missions, still asks a loop to quote the owner; CLAUDE.md states this repository's rule.",
+    "Isolation and hardening, to be defined with the owner; mandatory before any exposure on a network.",
+    "Everything carried from Loop 005: a file's item holds a summary, typed notes are not compared, the dialogs of the panel with the real provider, other terminals, the dependency updates.",
+    "The owner's: accept Loops 003 to 006."
+  ],
+  "recommendedNextSteps": [
+    "The owner reads the front page, the README and SECURITY.md, confirms the licence, and opens when ready.",
+    "Define the isolation and hardening loop together.",
+    "After the opening: a section about Archivist on the site of the method, in a loop of that site."
+  ],
+  "reportedAt": "2026-12-01T23:30:00Z",
+  "submittedBy": "Claude Code (Claude Fable 5.2), piloting session loop0, with a build agent",
+  "cost": {
+    "durationSeconds": null,
+    "inputTokens": null,
+    "outputTokens": null,
+    "usd": null
+  }
+}

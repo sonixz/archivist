@@ -1,0 +1,90 @@
+# Backlog · Archivist
+
+What is left, in order. A line marked *(owner)* comes from the owner; the rest is proposed.
+
+## Next
+
+Capture from the panel was Loop 005 and the preparation for going public Loop 006 (2026-12-01,
+both done; the opening itself is the owner's, see `docs/going-public.md`). Isolation and hardening is next in the
+order the owner gave; distil and express (the conversation with the archivist) and the rest of
+Second Brain GD's features follow, one at a time.
+
+1. **Isolation and hardening** *(owner, 2026-11-30)*: before
+   any exposure. The model call leaves the event loop and the write transaction; TLS or a
+   documented front; tokens that are salted and expire; a limit on failed attempts and on reads;
+   a durable audit of calls; routes that take server paths closed or confined; the proxy question
+   (`/mcp` trusts the peer address); a restore that was tried; the owner token out of the engine's environment; one Brain kept apart
+   from another (today every engine runs as the same user and can read every folder); the fetch of
+   a web address checks every host it is redirected to (today the first only); the paths a capture
+   may read. The list is
+   at the end of `docs/extraction-inventory.md`.
+2. **A deployment on one cloud machine** *(owner, 2026-11-30; a machine that costs money
+   needs the owner's go)*: what belongs here is generic: an image, a
+   guide to host it oneself, a volume, what a stop does. Anything beyond that is outside this
+   repository *(owner, 2026-11-30)*.
+3. **After the join to GitHub** *(owner; pushed 2026-11-30, private)*: the CI was read and passes since 2026-12-01; look at the dependency updates Dependabot opened; the copyright
+   holder's line, actions pinned by commit, a secret scanner, a format check and a type check in
+   CI, `tools/` and `quality/` linted there.
+
+## Then
+
+5. **Search at size**: with real vectors a search at 10,000 items costs about 440 ms for the
+   vector part, and related ideas cost the square of the size. Measure end to end with real
+   vectors, then decide on an index.
+6. **Second Brain GD runs this engine** *(owner: one source of truth)*: until then two copies of
+   the engine exist, and the fixes of Loop 001 and 002 are in this one only.
+7. **Product questions for the owner**: the same content under another title; contradictions;
+   a correction that supersedes an earlier item; the language of places; the links the quality
+   cases missed (two items filed in the same place and not linked).
+
+## Could come back from the desktop app, each in a loop of its own
+
+- The conversation with the archivist (the chat and its tools).
+- Voice memos (they only need transcription).
+- The capture of a page, redone as an authenticated call.
+- Background jobs (missions) and the engine as a client of other MCP servers.
+- The reading of the provider's invoices.
+
+## The manager, after Loop 003
+
+- Try the panel in other terminals: Windows Terminal, macOS, over SSH; the clipboard keys.
+- A long name in a confirmation; long paths at 80 columns; follow the terminal's own theme.
+- The key dialog against the real provider; a key that could not be checked is kept.
+- « can file » on the Brains screen when Brains differ; the first-run guide in search and in a
+  backup's count; `archivist key set` on a stand-in Brain is not blocked.
+- Move, link or trash an item from the Library, through the archivist's door.
+- A durable record of MCP calls: the MCP tab shows the last fifty, lost at a restart.
+- `--new-port` in the panel.
+- Deleting a project's data from the manager, with a confirmation that names the folder
+  (today « remove » only takes it off the list).
+- Refresh without `/health` writing to the database; several busy Brains slow a refresh.
+- `archivist serve` on a folder the manager also serves is only warned about.
+- The screenshots as PNG need a local browser; only the SVG export is reproducible.
+
+## Capture, after Loop 005
+
+- The capture dialog with the real model; PDF, DOCX and pictures through the manager; a large
+  file; a folder of hundreds, with an estimate of its cost before it starts.
+- A typed note is not compared with what the Brain holds: the same note twice is two items.
+- Filing a very long note of repeated words is slow (the full-text search for related items).
+- A file's item holds a summary: decide with the owner whether the full text should be the item.
+- A plain-text page gets the host as its title.
+- Stop a folder in the middle of a file, not only between two files.
+
+## Smaller
+
+- A client's first proposal copies the whole database, even with automatic backups off.
+- The archivist's filing has no author in the journal.
+- `GET /health` writes to the database.
+- Messages that still speak of « the app » (the receipt of a waiting proposal, the one without a
+  model), the MCP server name `second-brain`, the starter notes that describe the desktop app.
+- The rate limit of proposals is in memory: a restart clears it, and refused proposals count.
+- The timeline is ordered by time; a clock that steps back misorders it. The rewind is not
+  affected.
+- The MCP SDK is installed by default as a development group.
+- `pydantic` is imported directly and declared only through fastapi; dead names left by the
+  split; two unclosed-database warnings on Python 3.13.
+- The stdio relay always calls 127.0.0.1.
+- Compare the engine's price table with the provider's invoice; count the vectors in the usage.
+- Open a copy of a real Brain made by the desktop app; the key routes over HTTP; Tesseract.
+- OAuth for incoming clients does not exist: the clients that only accept it cannot connect.

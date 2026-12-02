@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "loop0.report/1",
+  "projectId": "archivist",
+  "loopId": "loop-004",
+  "summary": "A Brain can now be used from the panel alone. The owner gives it its model key there (masked, checked by the provider before it is kept, never shown again), reads what it holds in a Library tab (places by PARA kind, items, one item in full, Inbox, search) and sees its data and backups in a Data tab (make, check, restore). A new Brain says what to do next. The same exists as plain commands. 328 tests pass offline on Python 3.12 and 3.13 (286 before). The piloting session ran the key commands with the real provider: a wrong key refused, the real key accepted, the waiting item filed, the key removed. The key dialog of the panel itself met only a local stand-in of the provider. Local only; Brains are still not isolated from each other.",
+  "delivered": [
+    "The model key of one Brain: `k` in the Archivist tab (masked field), `archivist key status|set|test|remove|model`; the key is read from standard input or a hidden prompt, never an argument; tests search screens, outputs, pictures, errors and every file the manager writes.",
+    "The Library tab and `archivist places`, `archivist items list|show|search`: places grouped by kind with counts, items by pages of 25, one item in full with who proposed it, related items, the Inbox with the archivist's question, search by words and by meaning. Read only.",
+    "The Data tab and `archivist data`, `archivist backups list|create|verify|restore`: data folder, database size, schema version, counts, backups; restore asks once and says what is replaced.",
+    "A new Brain shows three next steps with their keys on Overview and Library.",
+    "Loop 003's small faults: `?` lists every key on every screen (80 columns), « trusted » chosen at creation, the theme remembered.",
+    "Three read-only owner routes in the engine: GET /brain/places, GET /brain/items, GET /brain/items/{id}/history.",
+    "docs/manager-loop-004-run.md (a run in a real terminal, 28 screens), twenty pictures of the real panel, README and CLAUDE.md updated.",
+    "STATUS, BACKLOG, PRODUCT, ARCHITECTURE updated; the devlog entry."
+  ],
+  "changedFiles": [
+    "CLAUDE.md",
+    "README.md",
+    "archivist/api/brain_routes.py",
+    "archivist/manager/cli.py",
+    "archivist/manager/client.py",
+    "archivist/manager/core.py",
+    "archivist/manager/panel/app.py",
+    "archivist/manager/registry.py",
+    "docs/manager-loop-004-run.md",
+    "tests/python/manager_support.py",
+    "tests/python/test_manager_brain.py",
+    "tests/python/test_manager_cli_brain.py",
+    "tests/python/test_panel.py",
+    "tests/python/test_panel_brain.py",
+    "tools/archivist_stub.py",
+    "tools/engine_stub_provider.py",
+    "tools/panel_screenshots.py",
+    "tools/stub_provider.py",
+    "devlog/img/loop-004-* (twenty screens, SVG and PNG)",
+    "STATUS.md",
+    "BACKLOG.md",
+    "PRODUCT.md",
+    "ARCHITECTURE.md",
+    "devlog/index.html",
+    "devlog/loop-004.html",
+    "loops/004-mission.md",
+    "loops/004-report.json"
+  ],
+  "decisions": [
+    "Confirmed by the owner (2026-11-30): Loop 004 is lined up and run.",
+    "Proposed by the session and not confirmed in words by the owner: the content of Loop 004 (a usable Brain before isolation and hardening). The owner's earlier order was interface, isolation, deployment. Isolation stays mandatory before any exposure on a network.",
+    "The Library reads only: changes to items stay with the archivist's door.",
+    "Library and Data are tabs 6 and 7 so that the keys of Loop 003 stay; the owner may reorder or rename.",
+    "« Tested before it is kept » is the engine's rule: only a refusal (401, 403) prevents saving; an unreachable provider keeps the key, and the panel says the check could not confirm it.",
+    "The list of backups does not verify each one by itself (a deep check re-hashes every original); `c` or --verify does.",
+    "Beyond the mission's list: `archivist key model` and `archivist data`.",
+    "The build agent used a local stand-in of the provider (tools/engine_stub_provider.py) and never a real key; the real-provider run was made by the piloting session only, with the key read from the system's credential store and piped to the command, never shown or written outside the throwaway Brain, from which it was removed.",
+    "The three warnings of the rendered mission are false alarms: deleting a Brain's data and other providers are not needed to keep this loop's promises.",
+    "The four feature commits are by feature (key, library, data, panel), not strictly by layer: the panel file could not be split cleanly.",
+    "Changed by the piloting session: one panel test waited for the table and not for the bottom line, and failed once under load; it now waits for both. No product code changed."
+  ],
+  "tests": [
+    {
+      "command": "uv run python -m unittest discover -s tests/python -t . (Python 3.12.3, build agent)",
+      "result": "passed",
+      "notes": "328 tests, OK (skipped=1). 286 before, 42 new, none removed; three expectations of one panel test changed to follow the new behaviour."
+    },
+    {
+      "command": "The same suite on Python 3.13.15 (separate environment, build agent)",
+      "result": "passed",
+      "notes": "328 tests, OK (skipped=1)."
+    },
+    {
+      "command": "The same suite by the piloting session (Python 3.12.3, no OPENAI_API_KEY)",
+      "result": "passed",
+      "notes": "First run: 328 tests, FAILED (failures=1): the 80-column test read the bottom line before it had followed the selected row (the piloting session was running engines at the same time). The test now waits for that line; its file passed three times alone, then the whole suite: Ran 328 tests in 443.241s, OK (skipped=1)."
+    },
+    {
+      "command": "uv run ruff check archivist tests tools quality",
+      "result": "passed",
+      "notes": "All checks passed."
+    },
+    {
+      "command": "Real provider, by the commands, piloting session: key status, a wrong key, the real key, key test, proposals, places, data, backups, key remove",
+      "result": "passed",
+      "notes": "Without a key an approved item stayed in the Inbox; the wrong key was refused (401), nothing saved; the real key was accepted; the Inbox went from 1 to 0 within three seconds without a restart; a second item was filed in a new place; a backup read back; after removal no file of the home held anything shaped like a key."
+    },
+    {
+      "command": "A run in a real terminal (tmux, 100x30 and 80x24), build agent: docs/manager-loop-004-run.md",
+      "result": "passed",
+      "notes": "28 screens, 35 commands; Library on 300 items; restore 301 to 300 items. The key part ran against a local stand-in of the provider."
+    },
+    {
+      "command": "Pictures looked at",
+      "result": "passed",
+      "notes": "The build agent opened 14 of 20 and fixed four faults; the piloting session opened four. No key and no token in any (each is searched before it is written)."
+    },
+    {
+      "command": "git -C /path/to/second-brain-gd status --short; rev-parse --short HEAD; the owner's own test home",
+      "result": "passed",
+      "notes": "Clean at 49fdae7; the owner's engine on port 8765 was left running and untouched."
+    },
+    {
+      "command": "The key dialog of the panel with the real provider",
+      "result": "not_run",
+      "notes": "Only the commands met the real provider."
+    },
+    {
+      "command": "The provider's 403, 404 and 429 answers; a slow real model during filing",
+      "result": "not_run",
+      "notes": "« Cannot be reached » was tested: the key is kept and reported as not tested."
+    },
+    {
+      "command": "Other terminals, the clipboard keys, a screen reader",
+      "result": "not_run",
+      "notes": "tmux on Linux under WSL only."
+    },
+    {
+      "command": "Restore of a large Brain or of one with original files",
+      "result": "not_run",
+      "notes": ""
+    },
+    {
+      "command": ".github/workflows/ci.yml",
+      "result": "not_run",
+      "notes": "It runs on GitHub since the push; its result could not be read from this session."
+    }
+  ],
+  "blockers": [],
+  "remainingWork": [
+    "Nothing can be captured from the panel: a Brain fills only through what agents propose.",
+    "The Library reads only: move, link, trash from the panel do not exist.",
+    "The key dialog against the real provider; a key that could not be checked is kept; `archivist key set` on a stand-in Brain is not blocked.",
+    "The Brains screen says « can file » as soon as one Brain can; the first-run guide comes up in search and in a backup's count.",
+    "The engine makes a backup when a client opens a session even with backups off.",
+    "Confirmations wrap with long names or at 80 columns; long paths wrap at 80 columns.",
+    "Receipts and the Inbox question are in French.",
+    "Brains are not isolated from each other; the owner token is in the engine's environment; the engine answers nobody while it files a trusted client's proposal.",
+    "The MCP tab keeps the last fifty calls in memory only; the panel refreshes through /health, which writes to the database.",
+    "Other terminals; the clipboard keys.",
+    "Read the first CI runs on GitHub.",
+    "Everything left from Loop 002: search at size, duplicates by content, contradictions, a real Brain of the desktop app never opened.",
+    "The owner's: accept Loops 003 and 004, the order of what comes next, the licence, the names."
+  ],
+  "recommendedNextSteps": [
+    "Loop 005: capture from the panel (a note, a file, a folder, a web address), so that the archivist receives data without an agent.",
+    "Then isolation and hardening, mandatory before any exposure on a network; or first, if the owner keeps the earlier order.",
+    "The owner tries the key dialog and the Library in their own terminal.",
+    "Give this session a way to read the CI result."
+  ],
+  "reportedAt": "2026-12-01T04:12:49Z",
+  "submittedBy": "Claude Code (Claude Fable 5.2), piloting session loop0, with a build agent",
+  "cost": {
+    "durationSeconds": null,
+    "inputTokens": null,
+    "outputTokens": null,
+    "usd": null
+  }
+}

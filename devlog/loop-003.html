@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 003 · The manager · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--soft); font-size: 0.9rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 003 · 2026-11-30</p>
+<h1>The manager</h1>
+<p class="meta">A control panel in the terminal: projects, one Brain per project, the users of each Brain.</p>
+
+<h2>What started it</h2>
+<p>On 2026-11-30 the owner asked for a local control panel in the terminal: one sees the virtual environment and
+creates projects; a project gets a Brain, a Brain gets its users. Start simple.</p>
+<p>Until this loop the engine was one process that one configured with environment variables and managed with
+curl. The owner asked for what the desktop app gives its users, without the desktop app: a place to see that the
+system listens, and to manage it.</p>
+
+<h2>What one sees</h2>
+<figure>
+<img src="img/loop-003-brains.png" alt="The Brains screen: four cards (System, Ports, Archivist, Waiting for you), then a table of two Brains, both running, each with its address, items, Inbox, waiting proposals and memory; the keys at the bottom.">
+<figcaption>The first screen answers four questions: is it up, on which ports, can the archivist file, does anything
+wait for me. Two Brains run here, each on its own port.</figcaption>
+</figure>
+<figure>
+<img src="img/loop-003-environment.png" alt="The Environment screen: Python version, executable, virtual environment, Archivist version, system, home, list of projects, owner tokens, address, model key, then a table of ports.">
+<figcaption>The environment: which Python, which virtual environment, where the data lives, whether a model key is
+there (never the key), which ports listen. (The two paths of the build machine were replaced by a placeholder
+in this picture on 2026-12-01.)</figcaption>
+</figure>
+<figure>
+<img src="img/loop-003-access.png" alt="The Access tab of one Brain: three users with what each may do, whether it is trusted, its calls and when it was last seen.">
+<figcaption>Inside a Brain, the Access tab: its users. A user is an MCP client: one agent, one token, one level.</figcaption>
+</figure>
+<p>The other tabs of a Brain are Overview, Archivist, MCP and Journal, and a Proposals screen opens when something
+waits. All nine pictures are in <code>devlog/img/</code>, taken from the real panel on two running engines with
+the stand-in model, in the dark and the light theme.</p>
+
+<h2>How it is made</h2>
+<p>Three layers, each usable without the one above:</p>
+<ul>
+<li><strong>A manager with no screen</strong>: the list of projects, one detached engine per Brain, a free
+loopback port from 8765, an owner token made at each start and kept in a file only the user can read. It never
+opens a Brain's database: it asks the engine.</li>
+<li><strong>Plain commands</strong> for scripts and small terminals, each with <code>--json</code>.</li>
+<li><strong>The panel</strong>, built with Textual 8.2.8 (MIT). The engine never imports it: two tests prove it,
+one by walking every import, one by starting the commands with the library made impossible to import.</li>
+</ul>
+<pre>$ archivist projects create "Pilot check"
+Created Pilot check (pilot-check): running on http://127.0.0.1:8765
+MCP address for agents: http://127.0.0.1:8765/mcp
+
+$ archivist status
+2 Brains, 2 up on ports 8765, 8766 · the archivist can file · nothing waits for you
+
+NAME         SLUG         STATE    ADDRESS         ITEMS  INBOX  WAITING  MEMORY   PID
+Pilot check  pilot-check  running  127.0.0.1:8765  0      0      0        49.3 MB  2738126
+Second one   second-one   running  127.0.0.1:8766  0      0      0        49.3 MB  2738155
+
+$ archivist users revoke "Pilot check" Scout
+Revoked Scout (c53be8b0f4c): its token is refused from now on.</pre>
+<p class="note">From the piloting session's own run. The user's token answered 200 with 13 tools before the last
+command and 401 after it.</p>
+
+<h2>What was checked</h2>
+<div class="wrap"><table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>The whole suite, offline, no key</td><td>286 tests, 1 skipped (Tesseract), Python 3.12.3 and 3.13.15; 245 before</td></tr>
+<tr><td>A first run from a fresh clone, in a real terminal, key by key</td><td><code>docs/manager-first-run.md</code>: a project, a user, a real MCP call, approve, reject, revoke, stop</td></tr>
+<tr><td>Engines outlive the panel and are found again</td><td>same ports, same data; a stop frees the port</td></tr>
+<tr><td>The owner token appears nowhere</td><td>searched in every screen, output, log and picture; file 0600, folder 0700</td></tr>
+<tr><td>Every engine binds 127.0.0.1</td><td>the listening sockets were read; a hostile <code>ARCHIVIST_HOST</code> is ignored</td></tr>
+<tr><td>A Brain from before the manager is adopted in place</td><td>every file hashed before and after</td></tr>
+<tr><td>A Brain started by the manager with a real model</td><td>two test items from a trusted user filed in 2.4 and 1.8 seconds</td></tr>
+</table></div>
+
+<h2>What went wrong on the way</h2>
+<ul>
+<li>Under WSL the boot time the system reports moved 33 seconds between two commands, and the manager called a
+running Brain stopped. An engine is now recognised by its start ticks in <code>/proc</code>.</li>
+<li>The footer was rebuilt at every refresh and blinked; it is rebuilt only when the offered keys change.</li>
+<li><code>archivist status</code> said « no key » from a shell without one while a running Brain had been started
+with one. The line now says what it knows.</li>
+</ul>
+
+<h2>What is not done</h2>
+<ul>
+<li>One terminal was tried: tmux on Linux under WSL. No Windows or macOS terminal, no SSH, no screen reader; the
+clipboard keys were not checked.</li>
+<li>At 80 columns two keys of the Brains footer are cut; they still work.</li>
+<li>Brains are separate folders and processes, not isolated from each other: one user of the machine runs them
+all. The owner token sits in the engine's environment. That is the next work: isolation and hardening.</li>
+<li>The panel refreshes every two seconds through <code>/health</code>, which writes to the database.</li>
+<li>« Remove » takes a project off the list and never deletes its data; deleting from the manager does not exist.</li>
+<li>The repository is still local: nothing is pushed.</li>
+</ul>
+
+<h2>Next</h2>
+<p>Isolation and hardening, starting with the model call that blocks the engine while a trusted proposal is filed;
+then a deployment on one machine, with the owner's go for its cost.</p>
+</main>
+</body>
+</html>

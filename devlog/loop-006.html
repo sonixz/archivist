@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 006 · Ready to be public · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--soft); font-size: 0.9rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 006 · 2026-12-01</p>
+<h1>Ready to be public</h1>
+<p class="meta">A repository a stranger can read, and a front page.</p>
+
+<h2>What started it</h2>
+<p>The owner asked to prepare the repository for being made public, and for a front page that could be published
+as a site. This loop makes the files ready. It opens nothing: that is the owner's act, on the day they choose.</p>
+
+<h2>What one sees</h2>
+<figure>
+<img src="img/loop-006-front-page.png" alt="The front page of Archivist on a wide screen: a headline, two sentences, two buttons, five facts, and a real screen of the panel with two Brains running.">
+<figcaption>The front page, <code>index.html</code> at the root: the thing itself on the first screen.</figcaption>
+</figure>
+<figure>
+<img src="img/loop-006-front-page-phone.png" alt="The same front page at the width of a phone.">
+<figcaption>The same at 390 pixels. It also follows the dark setting of the reader's system.</figcaption>
+</figure>
+
+<h2>What changed in the files</h2>
+<div class="wrap"><table>
+<tr><th>Part</th><th>Result</th></tr>
+<tr><td>The owner's quoted words</td><td>removed (20 files were cleaned in all); each is now the decision, in English, dated</td></tr>
+<tr><td>Private references</td><td>paths of the build machine, ids of private notes, a vendor's name: removed or generalised</td></tr>
+<tr><td>A check</td><td><code>tools/check_public.py</code> runs with the tests and fails if any of them comes back</td></tr>
+<tr><td>README</td><td>160 lines for a first visit (458 before)</td></tr>
+<tr><td>Reference</td><td>six new documents under <code>docs/</code>: commands, panel, configuration, engine API, MCP tools, capture</td></tr>
+<tr><td>Security and contributing</td><td><code>SECURITY.md</code>, a fuller <code>CONTRIBUTING.md</code></td></tr>
+<tr><td>The day of opening</td><td><code>docs/going-public.md</code>: description, topics, the steps in order</td></tr>
+<tr><td>Tests</td><td>398, 1 skipped; 22 new, on what may be public and on links</td></tr>
+</table></div>
+
+<h2>What is not done</h2>
+<ul>
+<li>The repository is still private, and its history still holds what was cleaned: the public repository will
+start from one commit, and the present one must never be opened as it is.</li>
+<li>The front page was looked at from the file system only, not served by a host.</li>
+<li>Two commands of the README could not be run as written: the clone from the public address, and the key
+command, which calls the provider.</li>
+<li>The settings steps of the checklist were written from memory.</li>
+<li>One picture of Loop 003 was redacted, not taken again.</li>
+</ul>
+
+<h2>Next</h2>
+<p>The owner confirms the licence and the copyright line, then opens. Isolation and hardening stay mandatory
+before the engine is ever exposed on a network.</p>
+</main>
+</body>
+</html>
