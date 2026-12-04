@@ -14,7 +14,7 @@ requires-python = ">=3.12,<3.14"
 # (it served the speech relays, which stayed in the desktop app).
 dependencies = [
     "fastapi==0.115.12",
-    "uvicorn==0.34.2",
+    "uvicorn==0.55.0",
     "psutil==7.0.0",
     # Documents: PDF text and page images (PDFium, prebuilt wheels, no system install).
     "pypdfium2==4.30.0",
