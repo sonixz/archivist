@@ -180,7 +180,7 @@ class WholePathTests(PanelCase):
             await self.keys(app, pilot, "1-8 Tabs")
             await pilot.press("3")
             shown = await self.see(app, pilot, "Address for an agent", f"http://127.0.0.1:{project.port}/mcp",
-                                   "keeps the last fifty calls in memory only")
+                                   "0 calls since", "for 90 days")
             await pilot.press("2")
             shown = await self.see(app, pilot, "Model", "stand-in model", "estimated cost $0.0000", "not an invoice")
             await pilot.press("5")

@@ -53,8 +53,7 @@ STATE_MARKS = {"running": "● running", "busy": "◐ busy", "starting": "◌ st
                "failed": "✕ failed"}
 # The theme's colours meant for text: they keep their contrast on the dark and on the light background.
 STATE_COLOURS = {"running": "text-success", "busy": "text-warning", "starting": "text-warning", "failed": "text-error"}
-CALLS_NOTE = ("The engine keeps the last fifty calls in memory only: nothing is written to disk, and stopping "
-              "the Brain empties this list.")
+CALLS_NOTE = ("Each call is one row in this Brain: who, which tool, when, how it ended. Not what was asked or answered.")
 COST_NOTE = "an estimate from the engine's own price table, not an invoice · more: 8"
 
 CSS = """
@@ -1697,9 +1696,10 @@ class BrainScreen(PanelScreen):
             ("Each agent needs", "its own token: create a user in the Access tab (key 4, then n)"),
             ("Seen in the last 5 min", ", ".join(status.get("connected") or []) or "nobody"),
             ("Calls under way", active),
-            ("Kept", f"{len(calls['calls'])} of the last {calls['kept']} calls")]))
+            ("Kept", f"{plural(calls['kept'], 'call')} since {calls['complete_since'][:10]}, for {plural(calls['keep_days'], 'day')}"
+                        + (f"; the latest {len(calls['calls'])} below" if calls["next"] else ""))]))
         fill(self.query_one("#calls", DataTable), [
-            (f"{c['at']}-{i}", [when(c["at"]), c["client"], c["tool"], f"{c['ms']} ms", "ok" if c["ok"] else "refused",
+            (f"{c['at']}-{i}", [when(c["at"]), c["client"], c["tool"], f"{c['ms']} ms", c["outcome"],
                                 human_bytes(c["size"])]) for i, c in enumerate(calls["calls"])])
 
     def show_access(self, data: dict[str, Any]) -> None:
