@@ -1,6 +1,7 @@
 """The schema is the source's, byte for byte: every Brain records the checksum of each migration it applied and
 refuses to open when one differs. The list below was computed from second-brain-gd at 49fdae7
-(`git show 49fdae7:engine/database/migrations/<file> | sha256sum`), not from this repository."""
+(`git show 49fdae7:engine/database/migrations/<file> | sha256sum`), not from this repository. Archivist's own
+migrations start at 0021: once released they never change either."""
 import hashlib
 import tempfile
 import unittest
@@ -32,30 +33,37 @@ SOURCE_SHA256 = {
     "0019_mcp_out.sql": "66f0a51d7e5a8645b0750644ad44b2a196b0a008ef337bfca46778629c5040ea",
     "0020_mcp_questions.sql": "d56224fa90b27fc715e07509baf7d5e400ee928003b3fe445050387ba78d6a1c",
 }
+OWN_SHA256 = {
+    "0021_mcp_calls.sql": "01b4e4ca5becb93e932da02f9ead71166dbb9b97c2f4e8d62848e04c98416539",
+}
+ALL_SHA256 = {**SOURCE_SHA256, **OWN_SHA256}
 
 
 class MigrationFilesTests(unittest.TestCase):
-    def test_the_twenty_migrations_are_the_source_s_byte_for_byte(self):
+    def test_the_twenty_migrations_are_the_source_s_byte_for_byte_and_ours_follow(self):
         found = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(MIGRATIONS_DIR.glob("*.sql"))}
         self.assertEqual(len(SOURCE_SHA256), 20)
-        self.assertEqual(sorted(found), sorted(SOURCE_SHA256), "the same twenty files, no more, no less")
+        self.assertEqual(sorted(found), sorted(ALL_SHA256), "the twenty files and ours, no more, no less")
+        self.assertGreater(min(OWN_SHA256), max(SOURCE_SHA256), "ours come after the source's")
         for name, digest in SOURCE_SHA256.items():
             self.assertEqual(found[name], digest, f"{name} differs from the source at {SOURCE_COMMIT}")
+        for name, digest in OWN_SHA256.items():
+            self.assertEqual(found[name], digest, f"{name} changed: a Brain that applied it would refuse to open")
 
     def test_the_recorded_checksums_are_these(self):
         """What a Brain stores in schema_migrations is the same hash (line endings normalised, and these are LF)."""
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "data" / "second_brain.sqlite3"
             result = database.migrate(db)
-            self.assertEqual(result["schema_version"], 20)
+            self.assertEqual(result["schema_version"], 21)
             conn = database.connect(db)
             try:
                 rows = {r["name"] + ".sql": r["checksum"] for r in conn.execute("SELECT name, checksum FROM schema_migrations")}
             finally:
                 conn.close()
-            self.assertEqual(rows, SOURCE_SHA256)
+            self.assertEqual(rows, ALL_SHA256)
             again = database.migrate(db)  # a Brain that already has them opens without a migration error
-            self.assertEqual((again["schema_version"], again.get("applied", [])), (20, []))
+            self.assertEqual((again["schema_version"], again.get("applied", [])), (21, []))
 
     def test_a_changed_migration_refuses_to_open_an_existing_brain(self):
         with tempfile.TemporaryDirectory() as tmp:

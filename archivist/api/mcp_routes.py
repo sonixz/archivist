@@ -7,13 +7,13 @@ import os
 import uuid
 from typing import Any, Callable
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from archivist import database
 from archivist.assistant.llm import make_client
 from archivist.brain import meaning
-from archivist.mcp import server
+from archivist.mcp import calls, server
 from archivist.paths import Layout
 from archivist import keystore as secrets
 
@@ -23,6 +23,10 @@ LOCAL = ("127.0.0.1", "::1", "localhost", "testclient")
 class ClientIn(BaseModel):
     name: str = Field(default="AI tool", max_length=60)
     level: str = Field(default="read", max_length=20)
+
+
+class KeepIn(BaseModel):
+    keep_days: int = Field(strict=True, ge=1, le=calls.KEEP_MAX)
 
 
 class LevelIn(BaseModel):
@@ -68,6 +72,13 @@ def make_router(layout: Layout, auth: Callable[..., None]) -> APIRouter:
         with database.session(layout.database) as conn:
             client = server.client_for_token(conn, given) if scheme.lower() == "bearer" else None
             if client is None:
+                revoked = server.revoked_client(conn, given) if scheme.lower() == "bearer" else None
+                asked = next((m for m in (body if isinstance(body, list) else [body])
+                              if isinstance(m, dict) and m.get("method") == "tools/call"), None)
+                if revoked and asked is not None:  # one row per request, however many calls it holds
+                    params = asked.get("params")
+                    tool = str(params.get("name") or "") if isinstance(params, dict) else ""
+                    calls.record(conn, revoked, tool, 0, 0, "refused", "the client's token is revoked")
                 return Response(json.dumps({"error": "unknown or revoked token: ask the owner of this Brain for a new "
                                                     "one (a client is created with POST /mcp/clients)"}),
                                 media_type="application/json", status_code=401)
@@ -103,10 +114,39 @@ def make_router(layout: Layout, auth: Callable[..., None]) -> APIRouter:
         return {**server.ACTIVITY.status(), "clients": clients, "pending": pending}
 
     @r.get("/mcp/calls", dependencies=[Depends(auth)])
-    def get_calls() -> dict[str, Any]:
-        """The clients' latest calls, newest first: who, which tool, how long, whether it succeeded. Read only. The
-        engine keeps the last fifty in memory, nothing on disk: a restart empties the list."""
-        return server.ACTIVITY.calls()
+    def get_calls(before: int = Query(0, ge=0, le=2**63 - 1), limit: int = Query(calls.PAGE, ge=1, le=calls.PAGE_MAX),
+                  since: str = Query("", max_length=40), until: str = Query("", max_length=40),
+                  client: str = Query("", max_length=80), tool: str = Query("", max_length=80),
+                  outcome: str = Query("", max_length=10)) -> dict[str, Any]:
+        """The journal of the clients' calls, newest first, one page: who, which tool, when, how long, how it ended
+        and why. `since` and `until` are UTC days or instants; `next` is the `before` of the following page. With it,
+        the calls under way (`active`). Read only."""
+        try:
+            with database.session(layout.database) as conn:
+                out = calls.listing(conn, before, limit, since, until, client, tool, outcome)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {**out, "active": server.ACTIVITY.under_way()}
+
+    @r.get("/mcp/calls/stats", dependencies=[Depends(auth)])
+    def get_call_stats(days: int = Query(30, ge=1, le=calls.MAX_DAYS), until: str = Query("", max_length=10)) -> dict[str, Any]:
+        """The figures of a range of UTC days: the total, by client, by tool, every day and every hour. Read only."""
+        try:
+            with database.session(layout.database) as conn:
+                return calls.stats(conn, days, until)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @r.get("/mcp/calls/keep", dependencies=[Depends(auth)])
+    def get_keep() -> dict[str, Any]:
+        with database.session(layout.database) as conn:
+            return calls.keep(conn)
+
+    @r.put("/mcp/calls/keep", dependencies=[Depends(auth)])
+    def put_keep(body: KeepIn) -> dict[str, Any]:
+        """How many days of calls this Brain keeps before today. Lowering it deletes at once what is older."""
+        with database.session(layout.database) as conn:
+            return calls.set_keep(conn, body.keep_days)
 
     @r.get("/mcp/clients", dependencies=[Depends(auth)])
     def get_clients() -> dict[str, Any]:

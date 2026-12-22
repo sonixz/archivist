@@ -38,8 +38,10 @@ def create_app(layout: Layout, token: str, instance_id: str, port: int,
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         with database.session(layout.database) as conn:
             seed_for_app(conn)
+            from archivist.mcp import calls
             from archivist.sources import originals
 
+            calls.prune(conn)  # the calls older than what this Brain keeps
             purged = originals.purge_orphans(conn)
             if purged["sources"]:
                 database.record_event(conn, {"timestamp": utc_now(), "component": "sources", "stage": "cleanup", "status": "ok",

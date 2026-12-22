@@ -16,7 +16,7 @@ import zipfile
 from pathlib import Path
 
 from tests.python.engine_process import REPO
-from tests.python.test_migrations import SOURCE_SHA256
+from tests.python.test_migrations import ALL_SHA256
 
 PACKAGE_FILES = ("pyproject.toml", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md")
 
@@ -74,11 +74,11 @@ class InstalledPackageTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def test_the_wheel_carries_the_twenty_migrations_and_no_test(self):
+    def test_the_wheel_carries_the_migrations_and_no_test(self):
         with zipfile.ZipFile(self.wheel) as z:
             names = z.namelist()
             sql = {Path(n).name: hashlib.sha256(z.read(n)).hexdigest() for n in names if n.endswith(".sql")}
-        self.assertEqual(sql, SOURCE_SHA256)
+        self.assertEqual(sql, ALL_SHA256)
         self.assertTrue(all(n.startswith(("archivist/", "archivist-")) for n in names), names[:5])
         self.assertIn("archivist/__main__.py", names)
         self.assertTrue(any(n.endswith("entry_points.txt") for n in names))
@@ -94,11 +94,11 @@ class InstalledPackageTests(unittest.TestCase):
         self.assertTrue(Path(got["migrations"]).resolve().is_relative_to(site), got["migrations"])
         self.assertFalse(any(Path(p).resolve() == REPO or REPO in Path(p).resolve().parents for p in got["path"] if p),
                          got["path"])
-        self.assertEqual((got["schema_version"], got["applied"], got["seeded"], got["found"]), (20, 20, True, True))
+        self.assertEqual((got["schema_version"], got["applied"], got["seeded"], got["found"]), (21, 21, True, True))
         self.assertEqual(Path(got["database"]), home / "data" / "second_brain.sqlite3")
         self.assertTrue((home / "data" / "second_brain.sqlite3").exists())
         installed = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(got["migrations"]).glob("*.sql")}
-        self.assertEqual(installed, SOURCE_SHA256)
+        self.assertEqual(installed, ALL_SHA256)
 
     def test_the_installed_command_exists_and_checks_its_configuration(self):
         script = self.python.with_name("archivist.exe" if os.name == "nt" else "archivist")

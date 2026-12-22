@@ -134,6 +134,13 @@ def set_level(conn: sqlite3.Connection, cid: str, level: str) -> dict[str, Any]:
     return get_client(conn, cid)
 
 
+def revoked_client(conn: sqlite3.Connection, token: str) -> dict[str, Any] | None:
+    """The client a refused token belonged to, when it is one the owner revoked: its calls are journaled as refused."""
+    r = conn.execute("SELECT id, name FROM mcp_clients WHERE token_hash = ? AND revoked_at IS NOT NULL",
+                     (_hash(token.strip()),)).fetchone()
+    return dict(r) if r else None
+
+
 def client_for_token(conn: sqlite3.Connection, token: str) -> dict[str, Any] | None:
     if not token:
         return None
@@ -144,7 +151,8 @@ def client_for_token(conn: sqlite3.Connection, token: str) -> dict[str, Any] | N
 
 # ------------------------------------------------------------------ activity (the lights)
 class Activity:
-    """In memory: who is connected, what is being called, the last calls. The top-bar light reads this."""
+    """In memory: who is connected, what is being called, the last calls. The top-bar light reads this; the journal
+    that lasts is archivist.mcp.calls."""
 
     def __init__(self) -> None:
         self.lock = threading.Lock()
@@ -197,14 +205,10 @@ class Activity:
                     "connected": sorted(c for c, t in self.seen.items() if now - t < 300),
                     "last": dict(last) if last else None, "recent": list(self.log)[-10:][::-1]}
 
-
-    def calls(self) -> dict[str, Any]:
-        """Everything the log holds (the last `kept` calls, newest first) and the calls under way. In memory only:
-        a restart empties it."""
+    def under_way(self) -> list[dict[str, Any]]:
+        """The calls under way. Those that ended are in the journal (archivist.mcp.calls)."""
         with self.lock:
-            return {"kept": self.log.maxlen, "calls": [dict(c) for c in reversed(self.log)],
-                    "active": [{"client": a["client"], "tool": a["tool"], "started": a["started"]}
-                               for a in self.active.values()]}
+            return [{"client": a["client"], "tool": a["tool"], "started": a["started"]} for a in self.active.values()]
 
 
 ACTIVITY = Activity()
@@ -264,17 +268,19 @@ def _error(mid: Any, code: int, message: str) -> dict[str, Any]:
 
 
 def call_tool(conn: sqlite3.Connection, client: dict[str, Any], name: str, args: dict[str, Any], llm: Any = None) -> dict[str, Any]:
-    known = {t[0] for t in allowed(client["level"])}
-    if name not in known:
-        every = {t[0] for t in allowed("propose_changes")}
-        if name in every:
-            needed = "propose_changes" if name == "propose_change" else "propose_items"
-            raise McpError(-32602, f"not allowed at this client's level: {name} (this client's level is {client['level']}; "
-                                   f"ask the owner to raise it to {needed})")
-        raise McpError(-32602, f"unknown tool: {name}")
-    key = ACTIVITY.start(client["name"], name)
-    ok, text = True, ""
+    from archivist.mcp import calls
+    key = ACTIVITY.start(client["name"], name[:calls.TOOL_CHARS])
+    started = time.monotonic()
+    outcome, reason, text = "ok", "", ""
     try:
+        known = {t[0] for t in allowed(client["level"])}
+        if name not in known:
+            every = {t[0] for t in allowed("propose_changes")}
+            if name in every:
+                needed = "propose_changes" if name == "propose_change" else "propose_items"
+                raise McpError(-32602, f"not allowed at this client's level: {name} (this client's level is {client['level']}; "
+                                       f"ask the owner to raise it to {needed})")
+            raise McpError(-32602, f"unknown tool: {name}")
         if name in ("propose_item", "propose_change", "my_proposals"):
             from archivist.mcp import proposals
             try:
@@ -285,7 +291,7 @@ def call_tool(conn: sqlite3.Connection, client: dict[str, Any], name: str, args:
                 else:
                     data = proposals.propose(conn, client, "item" if name == "propose_item" else "change", args, llm)
             except proposals.Refused as exc:
-                ok = False
+                outcome, reason = "refused", str(exc)
                 text = json.dumps({"refused": str(exc)}, ensure_ascii=False)
                 return {"content": [{"type": "text", "text": text}], "isError": True}
             text = json.dumps(data, ensure_ascii=False)
@@ -293,15 +299,17 @@ def call_tool(conn: sqlite3.Connection, client: dict[str, Any], name: str, args:
         data = TOOLS[name](conn, args, llm)
         text = json.dumps({"note": DATA_NOTE, **data}, ensure_ascii=False)
         return {"content": [{"type": "text", "text": text}], "isError": False}
-    except McpError:
-        ok = False
+    except McpError as exc:
+        outcome, reason = "refused", str(exc)
         raise
     except Exception as exc:  # a tool error is the model's to read, not a protocol error
-        ok = False
+        outcome, reason = "failed", str(exc) or exc.__class__.__name__
         text = f"error: {exc}"
         return {"content": [{"type": "text", "text": text}], "isError": True}
     finally:
-        ACTIVITY.end(key, ok, len(text))
+        size = len(text.encode("utf-8", "replace"))
+        ACTIVITY.end(key, outcome == "ok", size)
+        calls.record(conn, client, name, int((time.monotonic() - started) * 1000), size, outcome, reason)
         conn.execute("UPDATE mcp_clients SET last_seen = ?, calls = calls + 1 WHERE id = ?", (utc_now(), client["id"]))
 
 

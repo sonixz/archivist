@@ -405,7 +405,7 @@ class UsersAndProposalsTests(ManagerCase, unittest.TestCase):
             c.usage("yesterday")
         self.assertEqual(bad.exception.status, 422)
         calls = c.calls()
-        self.assertEqual(calls["kept"], 50)
+        self.assertEqual((calls["kept"], calls["keep_days"]), (len(calls["calls"]), 90))
         self.assertGreaterEqual(len(calls["calls"]), 3)
         newest = calls["calls"][0]
         self.assertEqual(set(newest) >= {"client", "tool", "ms", "ok", "at"}, True)
