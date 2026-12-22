@@ -55,7 +55,7 @@ def make_router(layout: Layout, auth: Callable[..., None], on_key_saved: Callabl
     def status_payload() -> dict[str, Any]:
         info = secrets.info(layout, "openai")
         return {"configured": info.configured, "source": info.source, "backend": info.backend, "hint": info.hint,
-                "model": check_model(), "provider": "openai"}
+                "model": check_model(), "provider": "openai", "brain_only": secrets.brain_only()}
 
     @r.get("/openai", dependencies=[Depends(auth)])
     def get_status() -> dict[str, Any]:
@@ -64,6 +64,10 @@ def make_router(layout: Layout, auth: Callable[..., None], on_key_saved: Callabl
     @r.put("/openai", dependencies=[Depends(auth)])
     def put_key(body: KeyIn) -> dict[str, Any]:
         key = body.api_key.strip()
+        if not key.isascii() or not key.isprintable() or " " in key or not key:
+            # before it goes in a header: the library's own error would repeat it, and the engine's log with it
+            raise HTTPException(status_code=422, detail="This is not a key: it holds a space, a line break or a "
+                                                        "character no key has. Copy it again.")
         check = verify_key(key, check_model())
         if not check["ok"] and check["status"] in (401, 403):
             record("key", "error", "OpenAI key rejected", http_status=check["status"])

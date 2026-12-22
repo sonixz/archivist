@@ -2,7 +2,8 @@
 
 Order of lookup:
 1. a private file in the data folder, readable by the user only (0600 in a 0700 folder);
-2. the OPENAI_API_KEY (or OPENAI_ADMIN_KEY) environment variable.
+2. the OPENAI_API_KEY (or OPENAI_ADMIN_KEY) environment variable, unless ARCHIVIST_KEY_SOURCE=brain: a shell can hold
+   that variable for another tool, and then only the key the owner saved in this Brain is used.
 
 The Windows Credential Manager backend of Second Brain GD is not part of Archivist: `_store()` always answers
 None, and the functions below are otherwise as they were.
@@ -13,10 +14,12 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from archivist import env
 from archivist.paths import Layout
 
 SERVICE = os.environ.get("SBGD_KEYRING_SERVICE", "SecondBrainGD")
 ENV_VARS = {"openai": "OPENAI_API_KEY", "openai_admin": "OPENAI_ADMIN_KEY"}
+KEY_SOURCES = ("any", "brain")  # ARCHIVIST_KEY_SOURCE, checked at the start by archivist.config
 
 
 @dataclass
@@ -34,6 +37,15 @@ def _store():
 
 
 # ---------------------------------------------------------------- private file and environment
+def brain_only() -> bool:
+    """Whether a key of the environment is left alone. Any value but « any » says yes: in doubt, nothing is spent."""
+    return (env.get("KEY_SOURCE") or "any").strip().lower() != "any"
+
+
+def _environment(provider: str) -> str:
+    return os.environ.get(ENV_VARS.get(provider, ""), "").strip()
+
+
 def _file(layout: Layout, provider: str) -> Path:
     return layout.root / "secrets" / f"{provider}.key"
 
@@ -56,10 +68,23 @@ def get(layout: Layout, provider: str) -> tuple[str | None, str]:
         value = path.read_text(encoding="utf-8").strip()
         if value:
             return value, "file"
-    env = os.environ.get(ENV_VARS.get(provider, ""), "").strip()
-    if env:
-        return env, "env"
+    value = "" if brain_only() else _environment(provider)
+    if value:
+        return value, "env"
     return None, "none"
+
+
+def words(layout: Layout) -> str:
+    """Where the model key comes from, for the first line of a start. Never the key, nor a part of it."""
+    if env.get("ASSISTANT_PROVIDER") == "fake":
+        return "not needed (the stand-in model)"
+    source = get(layout, "openai")[1]
+    name = ENV_VARS["openai"]
+    said = {"none": "none, items will wait in the Inbox", "env": f"from the environment variable {name}"}.get(
+        source, "the one saved in this Brain")
+    if brain_only() and _environment("openai"):
+        said += f" ({name} is set and ignored: {env.name_of('KEY_SOURCE')}=brain)"
+    return said
 
 
 def info(layout: Layout, provider: str) -> SecretInfo:

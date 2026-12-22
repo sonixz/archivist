@@ -44,7 +44,7 @@ def post(port: int, token: str, payload: bytes, session: str | None) -> tuple[in
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Second Brain MCP relay (stdio ⇄ http://127.0.0.1)")
-    ap.add_argument("--client", required=True, help="the client id shown by the app")
+    ap.add_argument("--client", required=True, help="the client's id (archivist users list)")
     args = ap.parse_args(argv)
     root = home()
     token_file = root / "mcp" / f"{args.client}.token"
@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
             status, body, sid = post(port, token, line.encode("utf-8"), session)
         except OSError:
             if mid is not None:
-                out.write(json.dumps(_err(mid, "Second Brain is not answering: is the app open?")) + "\n")
+                out.write(json.dumps(_err(mid, "Second Brain is not answering: is its engine started?")) + "\n")
                 out.flush()
             continue
         session = sid or session

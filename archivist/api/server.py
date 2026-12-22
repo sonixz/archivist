@@ -20,7 +20,7 @@ import sys
 
 import uvicorn
 
-from archivist import VERSION, config, database
+from archivist import VERSION, config, database, keystore
 from archivist.api.app import create_app
 from archivist.events import utc_now
 from archivist.state import atomic_write_json
@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"archivist: cannot open the data folder {layout.root} (ARCHIVIST_HOME): {exc}", file=sys.stderr)
         return 3
     print(f"archivist {VERSION}: data folder {layout.root}, schema version {migrated['schema_version']}, "
-          f"listening on http://{_netloc(cfg.host, cfg.port)}", file=sys.stderr, flush=True)
+          f"listening on http://{_netloc(cfg.host, cfg.port)}, model key: {keystore.words(layout)}", file=sys.stderr, flush=True)
     server_box: dict[str, uvicorn.Server] = {}
     stop_reason = {"why": "signal"}
 

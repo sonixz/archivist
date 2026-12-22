@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from archivist import env
+from archivist.keystore import KEY_SOURCES
 from archivist.paths import default_data_dir
 
 DEFAULT_HOST = "127.0.0.1"
@@ -45,8 +46,8 @@ def _is_loopback(host: str) -> bool:
 
 
 def load() -> Config:
-    """Reads and checks ARCHIVIST_HOST, ARCHIVIST_PORT, ARCHIVIST_HOME, ARCHIVIST_API_TOKEN and
-    ARCHIVIST_INSTANCE_ID (or their SBGD_* names). The token leaves the environment once read."""
+    """Reads and checks ARCHIVIST_HOST, ARCHIVIST_PORT, ARCHIVIST_HOME, ARCHIVIST_API_TOKEN,
+    ARCHIVIST_KEY_SOURCE and ARCHIVIST_INSTANCE_ID (or their SBGD_* names). The token leaves the environment once read."""
     problems: list[str] = []
 
     host = (env.get("HOST") or DEFAULT_HOST).strip()
@@ -77,6 +78,11 @@ def load() -> Config:
                         "(for example: openssl rand -hex 32)")
     elif len(token) < MIN_TOKEN_LENGTH:
         problems.append(f"{token_name} is too short ({len(token)} characters): give at least {MIN_TOKEN_LENGTH}")
+
+    source = (env.get("KEY_SOURCE") or "any").strip().lower()
+    if source not in KEY_SOURCES:
+        problems.append(f"{env.name_of('KEY_SOURCE')}={source!r} is not known: brain (only the model key saved in the "
+                        "Brain) or any (that one, else OPENAI_API_KEY)")
 
     instance_id = (env.get("INSTANCE_ID") or "").strip() or uuid.uuid4().hex
     if problems:

@@ -8,6 +8,8 @@ from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator, Callable
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from archivist import VERSION, database, env
 from archivist.api.brain_routes import make_router
@@ -101,6 +103,12 @@ def create_app(layout: Layout, token: str, instance_id: str, port: int,
 
     app = FastAPI(title="Archivist", version=VERSION, docs_url=None, redoc_url=None,
                   openapi_url=None, lifespan=lifespan)
+
+    @app.exception_handler(RequestValidationError)
+    async def refused_body(_request: Request, exc: RequestValidationError) -> JSONResponse:
+        """What is wrong and where, without the value: the framework's own answer repeats it, a key or a private
+        text included."""
+        return JSONResponse(status_code=422, content={"detail": [{k: e[k] for k in ("type", "loc", "msg")} for e in exc.errors()]})
 
     @app.middleware("http")
     async def poke_meaning(request: Request, call_next):

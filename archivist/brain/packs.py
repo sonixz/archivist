@@ -221,7 +221,7 @@ def read_pack(path: Path, work: Path) -> tuple[dict[str, Any], Path]:
         if manifest.get("format") != FORMAT:
             raise PackError("not a Second Brain pack")
         if int(manifest.get("version", 0)) > PACK_VERSION:
-            raise PackError("this pack was made by a newer version of the app")
+            raise PackError("this pack was made by a newer version of Archivist")
         data = work / "data.sqlite"
         with z.open("data.sqlite") as src, data.open("wb") as out:
             shutil.copyfileobj(src, out)
@@ -262,7 +262,7 @@ def import_pack(db_path: Path, path: Path) -> dict[str, Any]:
         ours_version = database.schema_version(db_path)
         theirs = src.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] or 0
         if theirs > ours_version:
-            raise PackError("this pack needs a newer version of the app")
+            raise PackError("this pack needs a newer version of Archivist")
         with database.session(db_path) as conn:
             from archivist.sources.core import embeddings_model
 

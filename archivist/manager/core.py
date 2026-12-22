@@ -207,6 +207,10 @@ class Manager:
         if (self.environ.get("ARCHIVIST_ASSISTANT_PROVIDER") or self.environ.get("SBGD_ASSISTANT_PROVIDER")) == "fake":
             return {"available": True, "source": "stand-in",
                     "words": "the stand-in model (ARCHIVIST_ASSISTANT_PROVIDER=fake): no key, no outside call"}
+        source = self.environ.get("ARCHIVIST_KEY_SOURCE", self.environ.get("SBGD_KEY_SOURCE")) or "any"
+        if source.strip().lower() != "any":
+            return {"available": False, "source": "none",
+                    "words": "each Brain uses only the key saved in it (ARCHIVIST_KEY_SOURCE=brain): archivist key set <project>"}
         if (self.environ.get(MODEL_KEY_VARIABLE) or "").strip():
             return {"available": True, "source": "environment",
                     "words": f"a key is set in the environment variable {MODEL_KEY_VARIABLE}"}

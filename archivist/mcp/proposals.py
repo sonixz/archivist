@@ -6,7 +6,7 @@
 - `propose_change`: move, link, unlink, set fields, trash. Checked against the archivist's rules (existing places
   only, nothing erased, the item not changed since the client read it).
 
-A trusted client's proposals are applied at once; otherwise they wait for the user's approval in the app. Either
+A trusted client's proposals are applied at once; otherwise they wait for the user's approval. Either
 way the client gets a receipt. Every applied action is journaled with its author, so Undo works for it too.
 """
 from __future__ import annotations
@@ -169,7 +169,7 @@ def propose(conn: sqlite3.Connection, client: dict[str, Any], kind: str, args: d
     if direct and direct["direct"]:
         return apply(conn, pid, llm, checked=True)
     return {"proposal": pid, "status": "pending",
-            "receipt": "waiting for the user's approval in the app (proposal " + pid + "); check later with my_proposals"}
+            "receipt": "waiting for the user's approval (proposal " + pid + "); check later with my_proposals"}
 
 
 def _journal_as(author: str):

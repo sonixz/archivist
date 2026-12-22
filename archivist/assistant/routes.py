@@ -53,7 +53,7 @@ def make_router(layout: Layout, auth: Callable[..., None]) -> APIRouter:
                     return fn(conn, make_client(key), *args)
                 return fn(conn, *args)
         except PermissionError as exc:
-            raise HTTPException(status_code=409, detail="The assistant needs your OpenAI key (Voice settings).") from exc
+            raise HTTPException(status_code=409, detail="The archivist needs your OpenAI key: none is set for this Brain.") from exc
         except LLMError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
         except brain.NotFound as exc:

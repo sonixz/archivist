@@ -521,7 +521,7 @@ def import_file(layout: Layout, path: Path) -> dict[str, Any]:
         except ValueError as exc:
             raise BackupError("its manifest cannot be read") from exc
         if m.get("format") != FORMAT or int(m.get("version", 0)) > FORMAT_VERSION:
-            raise BackupError("this backup was made by a newer version of the app: update the app first")
+            raise BackupError("this backup was made by a newer version of Archivist: update Archivist first")
         base = base_dir(layout)
         snap_id = f"{str(m.get('id', 'backup'))[:24]}-imported"
         snap_id = "".join(c for c in snap_id if c.isalnum() or c in "-_")
