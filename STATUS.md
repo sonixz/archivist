@@ -20,6 +20,9 @@ reference documents, a security page, a front page). It is local only and not sa
 network. The repository is public on GitHub since 2026-12-01 (`sonixz/archivist`), with a front
 page at <https://sonixz.github.io/archivist/> and a first pre-release, v0.1.0.
 
+Loops 009 and 010 were accepted by the owner, with 90 days for the journal of calls; a remote assistant comes later
+*(owner, 2026-12-22, relayed by another session)*.
+
 ## Loop 010 (2026-12-22): the model key
 
 - **`ARCHIVIST_KEY_SOURCE=brain`**: only the key saved in the Brain is used; `OPENAI_API_KEY` is ignored. Not set, the

@@ -113,6 +113,11 @@ the costs Loop 007 and the conversation with the archivist Loop 008 (done; the r
 - `pydantic` is imported directly and declared only through fastapi; dead names left by the
   split; two unclosed-database warnings on Python 3.13.
 - The stdio relay always calls 127.0.0.1.
+- `GET /brain/graph` keeps the links of an item in the trash: an edge can name an id that is not among the nodes, and
+  the weight of the item at its other end counts it. The whole graph comes in one answer, with no limit.
+- `GET /brain/meaning/map` computes in plain Python and keeps its result in memory only: about 1, 3 and 8 s the first
+  time at 300, 1,000 and 3,000 items (made-up vectors of 1,536 numbers, three runs at once), then at once until a
+  vector changes.
 - Compare the engine's price table with the provider's invoice; count the vectors in the usage.
 - Open a copy of a real Brain made by the desktop app; the key routes over HTTP; Tesseract.
 - OAuth for incoming clients does not exist: the clients that only accept it cannot connect. What one of them asks

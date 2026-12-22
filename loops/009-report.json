@@ -42,7 +42,8 @@
  ],
  "decisions": [
   "Said by the owner (2026-12-22): all the MCP calls are logged and can be shown in a dashboard.",
-  "Assumed, for the owner to revisit: 90 days kept.",
+  "Assumed when built: 90 days kept. Confirmed by the owner afterwards (2026-12-22, relayed by another session).",
+  "The owner accepted this loop and allowed its branch to be pushed (2026-12-22, relayed by another session).",
   "Proposed and built: a table of the Brain's database; a cursor for pages; one refused row per request of a revoked client, nothing for a token never issued.",
   "Deviation from the mission: old rows are deleted at the start, at the first call of a new UTC day and when the number is lowered, not « about once an hour »: whole days are kept, so once a day is enough.",
   "Changed meaning: `kept` in GET /mcp/calls was the constant 50; it is now the number of calls in the journal. `size` is now bytes, it was characters.",

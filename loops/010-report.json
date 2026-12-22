@@ -42,7 +42,8 @@
   "Said by the owner (2026-12-22): a key is given to the archivist from an interface.",
   "Proposed and built: the variable is opt-in; without it a key of the environment is still used.",
   "Proposed and built: the refused value is removed from every route's 422, not only the key's.",
-  "Not built, waiting for the owner: a remote assistant; an encrypted key file."
+  "The owner accepted this loop and allowed its branch to be pushed (2026-12-22, relayed by another session).",
+  "Not built: a remote assistant, which the owner puts after this (2026-12-22, relayed); an encrypted key file, on which the owner has not decided."
  ],
  "tests": [
   {
