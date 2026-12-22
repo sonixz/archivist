@@ -101,9 +101,12 @@ the costs Loop 007 and the conversation with the archivist Loop 008 (done; the r
 - A client's first proposal copies the whole database, even with automatic backups off.
 - The archivist's filing has no author in the journal.
 - `GET /health` writes to the database.
-- Messages that still speak of « the app » (the receipt of a waiting proposal, the one without a
-  model), the MCP server name `second-brain`, the starter notes that describe the desktop app.
-- The rate limit of proposals is in memory: a restart clears it, and refused proposals count.
+- A key of the environment that holds an accent or a line break is not checked at the start; one given through
+  the API is.
+- The MCP server name `second-brain`, the starter notes that describe the desktop app.
+- The rate limit of proposals is in memory: a restart clears it, and refused proposals count. It reads the wall
+  clock: a clock that jumps a minute forward empties it, which likely made its test fail once in Loop 010 (it passed
+  six times out of six afterwards).
 - The timeline is ordered by time; a clock that steps back misorders it. The rewind is not
   affected.
 - The MCP SDK is installed by default as a development group.
@@ -112,4 +115,5 @@ the costs Loop 007 and the conversation with the archivist Loop 008 (done; the r
 - The stdio relay always calls 127.0.0.1.
 - Compare the engine's price table with the provider's invoice; count the vectors in the usage.
 - Open a copy of a real Brain made by the desktop app; the key routes over HTTP; Tesseract.
-- OAuth for incoming clients does not exist: the clients that only accept it cannot connect.
+- OAuth for incoming clients does not exist: the clients that only accept it cannot connect. What one of them asks
+  was read, not built: [docs/remote-assistant.md](docs/remote-assistant.md).

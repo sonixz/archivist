@@ -26,6 +26,7 @@ per problem, naming the variable.
 | `ARCHIVIST_HOME` | `$XDG_DATA_HOME/archivist` or `~/.local/share/archivist` | The manager's home; with `serve`, the data folder of the one Brain. Point `serve` at a Second Brain GD data folder to open that Brain (stop the desktop app first; this was not tried on a real one). |
 | `ARCHIVIST_INSTANCE_ID` | random | Shown by `GET /health`, to tell two engines apart. |
 | `OPENAI_API_KEY` | none | The model key, when it is not saved in the Brain. A key saved in a Brain wins over it. |
+| `ARCHIVIST_KEY_SOURCE` | `any` | `brain`: only the key saved in the Brain is used, and `OPENAI_API_KEY` is left alone (a shell can hold it for another tool). `any`: the saved key, else the variable. Any other value stops the start. |
 | `ARCHIVIST_ASSISTANT_PROVIDER` | none | `fake`: the stand-in model of the tests. No key, no outside call. |
 | `ARCHIVIST_FAKE_DELAY_MS` | none | With the stand-in only. Milliseconds it waits before each answer, as a real model call takes time. |
 | `ARCHIVIST_FAKE_TITLES` | none | With the stand-in only. `rename`: it rewrites the title of what it files, as a real model does. |
@@ -92,7 +93,9 @@ it.
 
 Or export `OPENAI_API_KEY` before opening the panel or starting a Brain: each engine inherits
 the environment of the command that starts it. The Archivist tab and `archivist key status` say
-which of the two a Brain uses, never the value.
+which of the two a Brain uses, never the value; so does the first line an engine prints at its start. To
+keep a key of the shell from being used, set `ARCHIVIST_KEY_SOURCE=brain`: each Brain then uses only the
+key saved in it.
 
 **Without a key nothing is lost:** a proposed or captured item is created, stays in the Inbox
 with a line that says so, and search by words finds it. Once a model is there, the engine files

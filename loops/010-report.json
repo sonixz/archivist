@@ -1,0 +1,102 @@
+{
+ "schemaVersion": "loop0.report/1",
+ "projectId": "archivist",
+ "loopId": "loop-010",
+ "summary": "An engine can be told to use only the key saved in its Brain (ARCHIVIST_KEY_SOURCE=brain), and the first line of its start says where its key comes from. No 422 answer repeats the refused value any more. A leak was found and closed: a key with an accent or a line break broke the engine, and its log kept the key. Receipts and messages no longer speak of an app. 493 tests (486 before): all pass on Python 3.13; one failed once on 3.12 in the full run and passed six times out of six when repeated. What a remote assistant would need was read and written down, not built or tried. No real key was used.",
+ "delivered": [
+  "ARCHIVIST_KEY_SOURCE (any, brain), checked at the start and obeyed wherever the engine reads a key; the manager does not announce a key that will be ignored.",
+  "The first line of a start names the source of the key; GET /keys/openai has brain_only.",
+  "One handler removes the refused value from every 422; a key with a space, a line break or an accent is refused before it is used.",
+  "The words of the receipt of a waiting proposal, the relay, the packs, the backups and the missing-key message.",
+  "7 new tests; docs/remote-assistant.md (read, not tried)."
+ ],
+ "changedFiles": [
+  "BACKLOG.md",
+  "README.md",
+  "SECURITY.md",
+  "STATUS.md",
+  ".env.example",
+  "archivist/api/app.py",
+  "archivist/api/key_routes.py",
+  "archivist/api/server.py",
+  "archivist/assistant/routes.py",
+  "archivist/backups.py",
+  "archivist/brain/packs.py",
+  "archivist/config.py",
+  "archivist/keystore.py",
+  "archivist/manager/core.py",
+  "archivist/mcp/proposals.py",
+  "archivist/mcp/relay.py",
+  "devlog/index.html",
+  "devlog/loop-010.html",
+  "docs/README.md",
+  "docs/configuration.md",
+  "docs/engine-api.md",
+  "docs/model-key.md",
+  "docs/remote-assistant.md",
+  "loops/010-mission.md",
+  "loops/010-report.json",
+  "tests/python/test_model_key.py"
+ ],
+ "decisions": [
+  "Said by the owner (2026-12-22): a key is given to the archivist from an interface.",
+  "Proposed and built: the variable is opt-in; without it a key of the environment is still used.",
+  "Proposed and built: the refused value is removed from every route's 422, not only the key's.",
+  "Not built, waiting for the owner: a remote assistant; an encrypted key file."
+ ],
+ "tests": [
+  {
+   "command": "The whole suite on Python 3.13, each test class in its own process and network namespace, on a copy of the checkout",
+   "result": "passed",
+   "notes": "131 classes, 493 tests, 1 skipped."
+  },
+  {
+   "command": "The same on Python 3.12.3, at the same time",
+   "result": "failed",
+   "notes": "492 of 493 (1 skipped): test_rules_trial.RefusalTests.test_the_sixty_first_proposal_of_a_minute_is_refused. The limit reads the wall clock, which was seen to jump by about a minute on this machine; likely, not proven."
+  },
+  {
+   "command": "test_rules_trial.RefusalTests repeated six times on Python 3.12.3",
+   "result": "passed",
+   "notes": "6 of 6. The limit and its test were not changed in this loop."
+  },
+  {
+   "command": "uv run ruff check archivist tests tools quality",
+   "result": "passed",
+   "notes": "All checks passed."
+  },
+  {
+   "command": "python3 tools/check_public.py, and test_public, test_config on the final files",
+   "result": "passed",
+   "notes": "Run after the documents were written."
+  },
+  {
+   "command": "archivist serve with a made-up key in the shell, without and with ARCHIVIST_KEY_SOURCE=brain, then three refused keys with curl; no network",
+   "result": "passed",
+   "notes": "Transcript in devlog/loop-010.html; the made-up keys are in neither the answers nor the logs."
+  },
+  {
+   "command": "A real key saved and used under ARCHIVIST_KEY_SOURCE=brain",
+   "result": "not_run",
+   "notes": "No real key was used in this loop."
+  }
+ ],
+ "blockers": [],
+ "remainingWork": [
+  "The limit of proposals on a clock that does not jump.",
+  "The journal of calls: pages, filters and figures in the panel, a plain command, a ceiling on its rows.",
+  "A real key under ARCHIVIST_KEY_SOURCE=brain."
+ ],
+ "recommendedNextSteps": [
+  "With the owner's word, try the provider's tunnel client with the stdio relay and a read-level user.",
+  "Isolation and hardening."
+ ],
+ "reportedAt": "2026-12-22",
+ "submittedBy": "Claude Code (Claude Opus 5.6)",
+ "cost": {
+  "durationSeconds": null,
+  "inputTokens": null,
+  "outputTokens": null,
+  "usd": null
+ }
+}

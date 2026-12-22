@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 010 · The key you chose, repeated nowhere · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--soft); font-size: 0.9rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 010 · 2026-12-22</p>
+<h1>The key you chose, repeated nowhere</h1>
+<p class="meta">An engine can be told to use only the key saved in its Brain, says so at its start, and never repeats a
+key it refuses.</p>
+
+<h2>What started it</h2>
+<p>The owner wants to give the archivist its key from an interface. On a machine where the shell held a key for another
+tool, the engine took that one without a word. And a key refused for its length came back in the error.</p>
+
+<h2>What changed</h2>
+<ul>
+<li><code>ARCHIVIST_KEY_SOURCE=brain</code>: a key of the environment is left alone. Without it, nothing changes.</li>
+<li>The first line of a start says where the key comes from.</li>
+<li>No error of the engine repeats the value it refuses, for the key and for every other route.</li>
+<li>The receipt of a waiting proposal, and four other messages, no longer speak of an app.</li>
+</ul>
+
+<h2>Found on the way</h2>
+<p>A key with an accent or a line break, the kind one gets by copying from a document, was worse than echoed: the engine
+broke on it, and its log kept the key. Such a key is now refused with a sentence before it is used. Whoever pasted one
+that way should look in the engine's log and replace that key.</p>
+
+<h2>A run of the command</h2>
+<p>With a made-up key in the shell and no network.</p>
+<pre>$ archivist serve
+… listening on http://127.0.0.1:18766, model key: from the environment variable OPENAI_API_KEY
+
+$ ARCHIVIST_KEY_SOURCE=brain archivist serve
+… model key: none, items will wait in the Inbox (OPENAI_API_KEY is set and ignored: ARCHIVIST_KEY_SOURCE=brain)
+
+PUT /keys/openai, a key too short
+422 {"detail":[{"type":"string_too_short","loc":["body","api_key"],"msg":"String should have at least 20 characters"}]}
+PUT /keys/openai, a key with a line break
+422 {"detail":"This is not a key: it holds a space, a line break or a character no key has. Copy it again."}
+
+$ ARCHIVIST_KEY_SOURCE=brian archivist serve
+archivist: ARCHIVIST_KEY_SOURCE='brian' is not known: brain (only the model key saved in the Brain) or any (…)</pre>
+<p>493 tests, 1 skipped (486 before). All pass on Python 3.13. On 3.12 one failed in the full run, the limit of sixty
+proposals a minute, and passed six times out of six when repeated: likely the clock of this machine, which jumps.</p>
+
+<h2>What is not done</h2>
+<ul>
+<li>The key is still a plain file that only your user can read; encrypting it waits for a decision.</li>
+<li>No real key was used in this loop.</li>
+<li>What a remote assistant would need was read and written down
+(<a href="../docs/remote-assistant.md">docs/remote-assistant.md</a>); nothing was built.</li>
+</ul>
+</main>
+</body>
+</html>

@@ -65,13 +65,15 @@ uv run archivist key remove research
 It is kept in a file of that Brain's folder that only your user can read
 (`<home>/brains/<project>/secrets/`). The manager never opens that file. An engine can also take
 the key from the environment variable `OPENAI_API_KEY`, set before it starts; a key saved in the
-Brain wins.
+Brain wins. With `ARCHIVIST_KEY_SOURCE=brain` that variable is ignored: nothing is spent on a key you did
+not save in the Brain.
 
 What the answers mean:
 
 | Answer | Meaning |
 |---|---|
 | accepted | the provider knows the key and the filing model |
+| this is not a key | too short, too long, or with a space, a line break or an accent; nothing is saved, nothing was sent |
 | refused (401) | the key is wrong or was copied in part; nothing is saved |
 | no access (403) | the key exists but its permissions do not cover the call; nothing is saved |
 | model not available (404) | the key is good, the project does not allow the filing model |

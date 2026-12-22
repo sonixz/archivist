@@ -41,6 +41,9 @@ exposure.
   only: a redirect is followed unchecked.
 - **Paths are not confined.** A path given to the intake routes, or to a capture, is read with
   the user's rights, wherever it is.
+- **The model key is a plain file** in the Brain's folder, readable by your user only; it is not encrypted.
+  Until Loop 010 a key with an accent or a line break, refused by the engine, could be written in the engine's
+  own log (`manager/logs/`): if you once pasted one so, look there and replace that key.
 - **The journal of calls is a record, not a proof.** Each call of a client leaves a row in the Brain's
   database (who, which tool, when, how it ended), kept 90 days by default. Whoever can write that
   file, or holds the owner token, can change or shorten it; a restore brings back an older one; a

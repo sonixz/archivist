@@ -1,6 +1,6 @@
 # Status · Archivist
 
-Where the project stands, verified. Last update: 2026-12-22, end of Loop 009.
+Where the project stands, verified. Last update: 2026-12-22, end of Loop 010.
 
 ## In one paragraph
 
@@ -14,11 +14,25 @@ archivist. Since Loop 007 the panel has a Costs tab: what a Brain's model calls 
 estimate, with a monthly ceiling that warns. Since Loop 008 one can ask a Brain a question
 and get an answer from what it holds, with its sources: `q` in the panel, `archivist ask` and
 `archivist chat`. The same actions exist as plain commands. Since Loop 009 the calls of the agents are
-kept in the Brain and read by dates, with their figures. 486 tests pass offline on Python 3.13 (3.12 was last
-run at Loop 008). Since Loop 006 the files are ready to be read by a stranger (a short README,
+kept in the Brain and read by dates, with their figures. 493 tests pass offline on Python 3.12
+and 3.13. Since Loop 006 the files are ready to be read by a stranger (a short README,
 reference documents, a security page, a front page). It is local only and not safe to expose on a
 network. The repository is public on GitHub since 2026-12-01 (`sonixz/archivist`), with a front
 page at <https://sonixz.github.io/archivist/> and a first pre-release, v0.1.0.
+
+## Loop 010 (2026-12-22): the model key
+
+- **`ARCHIVIST_KEY_SOURCE=brain`**: only the key saved in the Brain is used; `OPENAI_API_KEY` is ignored. Not set, the
+  engine does as before. The first line of a start says where the key comes from, and `GET /keys/openai` has `brain_only`.
+- **No 422 of the engine repeats the refused value.**
+- **A leak found and closed**: a key with an accent or a line break made the engine break, and its log kept the key.
+  It is refused with a sentence now, before it is used.
+- **Words**: the receipt of a waiting proposal, the relay, the packs, the backups and the missing-key message no longer
+  speak of an app or of its settings.
+- **Read, not built**: what a remote assistant would need ([docs/remote-assistant.md](docs/remote-assistant.md)).
+- **Tests**: 493, 1 skipped (486 before): all pass on Python 3.13; on 3.12 one failed in the full run, the limit of
+  sixty proposals a minute, and passed six times out of six when repeated (likely this machine's clock, which jumps:
+  see BACKLOG). No real key was used.
 
 ## Loop 009 (2026-12-22): the agents' calls, kept
 

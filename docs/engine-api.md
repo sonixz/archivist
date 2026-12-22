@@ -54,7 +54,8 @@ The last one revokes the client: its token is refused at once.
 | an MCP client | `Authorization: Bearer <client token>` | `POST /mcp` only, and only from a local address |
 | the owner | `Authorization: Bearer <owner token>` | everything else |
 
-A missing or wrong owner token gets 401.
+A missing or wrong owner token gets 401. A body or a parameter the engine refuses gets 422 with what is
+wrong and where (`type`, `loc`, `msg`, or one sentence), never the refused value.
 
 ## Routes
 
@@ -123,7 +124,7 @@ What it costs at size is in [scale.md](scale.md#the-journal-of-calls).
 
 | Route | |
 |---|---|
-| `GET /keys/openai` | whether a key is set and where it comes from; never the value |
+| `GET /keys/openai` | whether a key is set (`configured`) and where it comes from (`source`: `file`, `env` or `none`), its last four characters (`hint`), and `brain_only`, true when a key of the environment is ignored; never the value |
 | `PUT /keys/openai` | body `api_key`; the provider checks it before it is kept |
 | `POST /keys/openai/test` | asks the provider whether the key in use is accepted |
 | `DELETE /keys/openai` | removes the saved key |
