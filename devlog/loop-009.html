@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 009 · The agents' calls, kept · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--soft); font-size: 0.9rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 009 · 2026-12-22</p>
+<h1>The agents' calls, kept</h1>
+<p class="meta">Every call an agent makes leaves a line that survives a restart, read by dates, with its figures.</p>
+
+<h2>What started it</h2>
+<p>The owner decided to use the engine as it is published, behind a web console, and asked that all the MCP calls be
+logged and visible in a dashboard. The engine kept the last fifty in memory, and a restart emptied the list.</p>
+
+<h2>What changed</h2>
+<ul>
+<li>One row per call in the Brain's database: when, who, which tool, how long, the size of the answer, and how it
+ended: ok, refused (and why) or failed.</li>
+<li>A call refused because of the agent's level was not listed at all before. Those are the ones an owner wants to see.</li>
+<li><code>GET /mcp/calls</code> reads by pages and dates; <code>GET /mcp/calls/stats</code> gives the figures by agent,
+tool, day and hour, with zeros where nothing happened.</li>
+<li>The owner sets how many days are kept: 90 at first.</li>
+<li>What was asked and what was answered are not copied.</li>
+</ul>
+<figure>
+<img src="img/loop-009-mcp-light.png" alt="The MCP tab of a Brain in the panel: the address for an agent, how many calls are kept and since when, and a table of the latest calls with their outcome.">
+<figcaption>The panel's MCP tab, on a real engine with the stand-in model.</figcaption>
+</figure>
+
+<h2>A run on a real engine</h2>
+<p>Two agents, six calls, then the engine was stopped and started again.</p>
+<pre>$ curl -H "$OWNER" "$URL/mcp/calls?outcome=refused"
+kept 6 total 2
+19:43:56.714Z Reader propose_item refused | not allowed at this client's level: propose_item
+              (this client's level is read; ask the owner to raise it to propose_items)
+19:43:56.687Z Claude Code propose_item refused | a proposal needs content (title, content, reason; …)
+
+$ curl -H "$OWNER" "$URL/mcp/calls/stats?days=2"
+total      6 calls · 4 ok · 2 refused · 0 failed
+by_client  Claude Code 4 · Reader 2
+by_day     2026-12-21 0 · 2026-12-22 6
+by_hour    44 hours, the last one 2026-12-22T19:00:00Z with 6 calls
+
+$ curl -H "$OWNER" "$URL/mcp/calls?since=yesterday"
+{"detail":"a date is a UTC day (YYYY-MM-DD) or an instant with its offset (2026-12-22T14:00:00Z)"}</pre>
+<p class="note">The answers are JSON; they are shortened here.</p>
+<div class="wrap"><table>
+<tr><th>Measured on 100,000 calls</th><th class="num"></th></tr>
+<tr><td>On disk</td><td class="num">11.5 MB</td></tr>
+<tr><td>Writing one row, median</td><td class="num">3.8 ms</td></tr>
+<tr><td>A page of fifty, median</td><td class="num">2.7 ms</td></tr>
+<tr><td>The figures of 30 days, median</td><td class="num">190 ms</td></tr>
+<tr><td>Tests</td><td class="num">486, 1 skipped (474 before)</td></tr>
+</table></div>
+
+<h2>What is not done</h2>
+<ul>
+<li>The panel shows the latest fifty only: no pages, filters or figures there, and no plain command.</li>
+<li>Nothing caps the number of rows: an agent that loops for days grows the database until the days pass.</li>
+<li>A restore brings back the journal of the backup's day.</li>
+<li>The tests were run on Python 3.13 only.</li>
+</ul>
+
+<h2>Next</h2>
+<p>The model key: where the engine takes it from, and an error that repeated it.</p>
+</main>
+</body>
+</html>

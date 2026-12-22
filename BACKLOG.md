@@ -12,7 +12,7 @@ the costs Loop 007 and the conversation with the archivist Loop 008 (done; the r
 1. **Isolation and hardening** *(owner, 2026-11-30)*: before
    any exposure. The model call leaves the event loop and the write transaction; TLS or a
    documented front; tokens that are salted and expire; a limit on failed attempts and on reads;
-   a durable audit of calls; routes that take server paths closed or confined; the proxy question
+   routes that take server paths closed or confined; the proxy question
    (`/mcp` trusts the peer address); a restore that was tried; the owner token out of the engine's environment; one Brain kept apart
    from another (today every engine runs as the same user and can read every folder); the fetch of
    a web address checks every host it is redirected to (today the first only); the paths a capture
@@ -53,7 +53,8 @@ the costs Loop 007 and the conversation with the archivist Loop 008 (done; the r
 - « can file » on the Brains screen when Brains differ; the first-run guide in search and in a
   backup's count; `archivist key set` on a stand-in Brain is not blocked.
 - Move, link or trash an item from the Library, through the archivist's door.
-- A durable record of MCP calls: the MCP tab shows the last fifty, lost at a restart.
+- The journal of calls: pages, filters and figures in the panel (it shows the latest fifty), a plain command
+  (`archivist calls`), the number of days kept set from the panel; a ceiling on its rows, for an agent that loops.
 - `--new-port` in the panel.
 - Deleting a project's data from the manager, with a confirmation that names the folder
   (today « remove » only takes it off the list).

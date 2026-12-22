@@ -38,6 +38,9 @@ and nobody knows afterwards who wrote what, or whether it is still true.
   `archivist ask` and `archivist chat`; the answer is written from what the Brain holds, names
   the items it rests on, and says when the Brain holds nothing on the question. It reads and
   never writes; the thread is not kept.
+- **What the agents did**: each call an agent makes leaves a line that lasts: when, who, which tool, how
+  long, accepted, refused (and why) or failed. The engine's API gives them by pages and dates, with
+  figures by agent, tool, day and hour; the panel's MCP tab shows the latest.
 - **What it costs**: every call to the model is counted, and the panel's Costs tab (or
   `archivist costs`) shows an estimate for a day, a week or a month, by kind of use and by model,
   with the average for one item filed. A monthly ceiling warns at 80 and 100 percent; it blocks

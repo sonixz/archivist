@@ -61,7 +61,7 @@ is shown), `r` rejects.
 |---|---|---|---|
 | `1` | **Overview** | counts, places, latest items, the Inbox; for a Brain that holds nothing, the next steps | `a` capture |
 | `2` | **Archivist** | whether the archivist can file and where its model comes from (a key saved in this Brain, the environment, the stand-in, nothing), the model it files with, what is being filed, the latest filings with their receipts, the day's estimated cost | `k` enter or replace the model key, `c` test it, `d` remove it, `m` the model |
-| `3` | **MCP** | the address to give an agent, the latest calls (the engine keeps the last fifty, in memory only) | |
+| `3` | **MCP** | the address to give an agent, the latest fifty calls with how each ended (ok, refused, failed), how many the journal holds, since when and for how many days | |
 | `4` | **Access** | the users: level, trusted or not, calls, last seen | `n` new, `t` trusted on or off, `l` level, `v` revoke |
 | `5` | **Journal** | the timeline of changes, with who made each: `owner` (what you captured), `assistant` (the archivist), `mcp:<name>` (a user) | |
 | `6` | **Library** | what the Brain holds, three levels deep with the path on its first line: the places by kind (projects, areas, resources, archives) with their counts and the Inbox; the items of a place, 25 to a page; one item in full (text, place, themes, origin, who proposed or captured it, dates, receipt, linked and related items) | Enter open, Esc back one level, `←` `→` page, `i` Inbox, `/` search, `a` capture |

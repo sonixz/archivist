@@ -32,7 +32,8 @@ There is no formatter and no type checker yet: the code came over as it was.
   change may loosen that; making it safe on a network is a loop of its own.
 - **The migrations never change.** `archivist/database/migrations/*.sql` are byte for byte the source's, and every
   Brain records their checksums. A change of schema is a new numbered file; `tests/python/test_migrations.py` holds
-  the recorded list.
+  the recorded list. Archivist's own start at 0021.
+  The source has no 0021: a Brain opened by both would refuse if it ever made one.
 - **Names baked into data stay**: `second_brain.sqlite3`, the backup and pack format ids, the journal authors
   (`mcp:<client>`), the settings keys, the MCP server name `second-brain`.
 - **Configuration is the environment**: read variables through `archivist.env` (ARCHIVIST_* first, SBGD_* still

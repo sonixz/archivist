@@ -1,0 +1,107 @@
+{
+ "schemaVersion": "loop0.report/1",
+ "projectId": "archivist",
+ "loopId": "loop-009",
+ "summary": "Every call an agent makes now leaves a row in the Brain's database: when, who, which tool, how long, the size of the answer, and ok, refused (with the reason) or failed. It survives a restart, is read by pages and dates, and gives figures by client, tool, day and hour. The owner sets how many days are kept (90 at first). Calls refused by the client's level, which were not listed at all, are in it. 486 tests (474 before) and a run on a real engine, restarted. Not done: pages, filters and figures in the panel, a plain command, a ceiling on the number of rows; the suite was run on Python 3.13 only.",
+ "delivered": [
+  "Migration 0021 (mcp_calls), the first of Archivist's own; the twenty of the source are unchanged.",
+  "archivist/mcp/calls.py: writing, limit, pages, figures. The engine writes the row where the call ends, in the call's transaction.",
+  "GET /mcp/calls (limit, before, since, until, client, tool, outcome), GET /mcp/calls/stats, GET and PUT /mcp/calls/keep.",
+  "The panel's MCP tab: how many calls are kept, since when, for how long; ok, refused or failed.",
+  "12 new tests; tools/measure_calls.py and its figures in docs/scale.md.",
+  "docs/engine-api.md, docs/panel.md, docs/scale.md, ARCHITECTURE, SECURITY, PRODUCT, README, STATUS, BACKLOG, CLAUDE.md, the devlog."
+ ],
+ "changedFiles": [
+  "ARCHITECTURE.md",
+  "BACKLOG.md",
+  "CLAUDE.md",
+  "PRODUCT.md",
+  "README.md",
+  "SECURITY.md",
+  "STATUS.md",
+  "archivist/api/app.py",
+  "archivist/api/mcp_routes.py",
+  "archivist/database/migrations/0021_mcp_calls.sql",
+  "archivist/manager/panel/app.py",
+  "archivist/mcp/calls.py",
+  "archivist/mcp/server.py",
+  "devlog/img/loop-009-mcp* (4 files)",
+  "devlog/index.html",
+  "devlog/loop-009.html",
+  "docs/engine-api.md",
+  "docs/panel.md",
+  "docs/scale.md",
+  "loops/009-mission.md",
+  "loops/009-report.json",
+  "tests/python/test_manager.py",
+  "tests/python/test_mcp_calls.py",
+  "tests/python/test_migrations.py",
+  "tests/python/test_package_install.py",
+  "tests/python/test_panel.py",
+  "tools/measure_calls.py"
+ ],
+ "decisions": [
+  "Said by the owner (2026-12-22): all the MCP calls are logged and can be shown in a dashboard.",
+  "Assumed, for the owner to revisit: 90 days kept.",
+  "Proposed and built: a table of the Brain's database; a cursor for pages; one refused row per request of a revoked client, nothing for a token never issued.",
+  "Deviation from the mission: old rows are deleted at the start, at the first call of a new UTC day and when the number is lowered, not « about once an hour »: whole days are kept, so once a day is enough.",
+  "Changed meaning: `kept` in GET /mcp/calls was the constant 50; it is now the number of calls in the journal. `size` is now bytes, it was characters.",
+  "A client's total (`calls`) now counts its refused calls too.",
+  "Tests changed because the behaviour did: the constant 50, the panel's note, the count of migrations (20 to 21, the source's twenty still pinned)."
+ ],
+ "tests": [
+  {
+   "command": "uv run python -m unittest discover -s tests/python -t . (before any change, Python 3.13)",
+   "result": "passed",
+   "notes": "Ran 474 tests in 954.741s, OK (skipped=1)."
+  },
+  {
+   "command": "The whole suite after the code changes, each test class in its own process and network namespace, 8 at a time, on a copy of the checkout (Python 3.13)",
+   "result": "passed",
+   "notes": "129 classes, 486 tests, 1 skipped, 2 min 8 s. A first parallel run without separate networks failed: managers of different tests took the same port; no code was changed for it."
+  },
+  {
+   "command": "uv run ruff check archivist tests tools quality",
+   "result": "passed",
+   "notes": "All checks passed."
+  },
+  {
+   "command": "python3 tools/check_public.py",
+   "result": "passed",
+   "notes": "Nothing found in 437 file(s)."
+  },
+  {
+   "command": "archivist serve on a throwaway folder; two clients; six calls with curl; stop, start; the four routes",
+   "result": "passed",
+   "notes": "Six calls kept after the restart, two refused with their reason; figures agree; a wrong date answers 422 with a sentence; no token, title or content in the table. Transcript in devlog/loop-009.html."
+  },
+  {
+   "command": "uv run python tools/measure_calls.py",
+   "result": "passed",
+   "notes": "100,000 calls: 11.5 MB; 3.8 ms to write a row; 2.7 ms a page; 190 ms the figures of 30 days (medians)."
+  },
+  {
+   "command": "The suite on Python 3.12",
+   "result": "not_run",
+   "notes": "CI runs it; nothing was pushed."
+  }
+ ],
+ "blockers": [],
+ "remainingWork": [
+  "Pages, filters and figures in the panel; a plain command; the number of days set from the panel.",
+  "A ceiling on the number of rows, for an agent that loops.",
+  "The suite on Python 3.12."
+ ],
+ "recommendedNextSteps": [
+  "The model key: taken from the Brain's own store only when asked, and never repeated in an error.",
+  "The words of the receipts that speak of an app."
+ ],
+ "reportedAt": "2026-12-22",
+ "submittedBy": "Claude Code (Claude Opus 5.6)",
+ "cost": {
+  "durationSeconds": null,
+  "inputTokens": null,
+  "outputTokens": null,
+  "usd": null
+ }
+}

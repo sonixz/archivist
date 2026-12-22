@@ -78,13 +78,13 @@ flowchart TB
 | Part | Role |
 |---|---|
 | `archivist.api` | The FastAPI application and the start command. `config.py` checks every environment variable before the server starts. |
-| `archivist.mcp` | The MCP server (`server.py`), the proposals (`proposals.py`) and the stdio relay (`relay.py`). |
+| `archivist.mcp` | The MCP server (`server.py`), the proposals (`proposals.py`), the journal of calls (`calls.py`) and the stdio relay (`relay.py`). |
 | `archivist.brain` | The store, the archivist, vectors, the timeline, typed items, tables, packs. |
 | `archivist.assistant` | The one model client (`llm.py`, with its fake), and the engine half of the source's assistant: settings, journal, snapshot, undo, classify, the model call with fallback (`core.py`), and the journaled actions (`actions.py`). |
 | `archivist.sources` | Intake of pages, documents and folders; kept originals by content hash. |
 | `archivist.backups` | Snapshots checked after they are made, rotation, restore, export. |
 | `archivist.keystore` | The model key: a private file of the data folder, or the environment. |
-| `archivist.database` | Connection, the twenty migrations (package data), settings, events. |
+| `archivist.database` | Connection, the migrations (package data; twenty of the source, then ours), settings, events. |
 
 The arrows hide one thing on purpose: several packages import each other inside functions
 (brain and sources, brain and assistant). At the top of the files that would be a circle; the
@@ -219,7 +219,10 @@ model is filed when one arrives, at the start or when a key is saved, twenty-fiv
   event is written after the model's answer, never before, so that no write lock is held during
   a call.
 - **What lasts and what does not.** Proposals, receipts and the journal of changes by author are
-  in the database. The activity of MCP calls is the last fifty, in memory, lost at a restart.
+  in the database. So is the journal of MCP calls since Loop 009 (`mcp_calls`, migration 0021): one
+  row per call, written in the call's own transaction, with who, which tool, how long and how it
+  ended, never what was asked or answered; kept 90 days unless the owner sets another number. Who
+  is connected and which calls are under way stay in memory.
 
 ## Known weaknesses
 

@@ -77,7 +77,10 @@ came over from the desktop app as they were, and the manager uses only a few of 
 |---|---|
 | `POST /mcp` | the MCP endpoint, with a client's token: see [mcp.md](mcp.md). `GET /mcp` answers 405 (no event stream), `DELETE /mcp` 204 |
 | `GET /mcp/status` | the clients, their activity, and how many proposals wait |
-| `GET /mcp/calls` | the clients' last fifty calls, newest first, kept in memory only |
+| `GET /mcp/calls?limit=&before=&since=&until=&client=&tool=&outcome=` | the journal of the clients' calls, one page, newest first: see [below](#the-journal-of-calls) |
+| `GET /mcp/calls/stats?days=N&until=YYYY-MM-DD` | its figures over a range of days: total, by client, by tool, by day, by hour |
+| `GET /mcp/calls/keep` | how many days of calls this Brain keeps (`keep_days`, 90 at first) and since when the journal is complete (`complete_since`) |
+| `PUT /mcp/calls/keep` | body `keep_days` (1 to 3650). Lowering it deletes at once what is older; `deleted` says how many |
 | `GET /mcp/clients` | the clients: id, name, level, direct, calls, last seen, revoked or not |
 | `POST /mcp/clients` | a new client; body `name`, `level` (`read` by default). The answer holds the token, once |
 | `POST /mcp/clients/{id}/level` | body `level`, and `direct` (true: its proposals are filed without approval) |
@@ -85,6 +88,36 @@ came over from the desktop app as they were, and the manager uses only a few of 
 | `GET /mcp/proposals?status=` | proposals; `pending` by default, `all` for every status |
 | `POST /mcp/proposals/{id}/approve`, `…/reject` | decides one proposal; the id `all` decides every pending one |
 | `GET /mcp/filing` | the archivist filing approved items in the background: how many, how far |
+
+### The journal of calls
+
+One row per `tools/call`, in the Brain's database, written when the call ends. It survives a restart.
+
+A call has `id`, `at` (when it ended, UTC), `client` (its name that day), `client_id`, `tool`, `ms`,
+`size` (bytes of the tool's answer), `ok`, `outcome` and `reason`. The outcomes: `ok`; `refused`, the
+engine said no (the client's level, an unknown tool, a wrong argument, a proposal the door refuses, a
+revoked token); `failed`, the tool broke.
+
+- **Pages.** `limit` is 50 at first, 500 at most. `next` is what to give as `before` for the page after,
+  and is null on the last one: calls that arrive meanwhile never shift the pages. `total` counts what the
+  filters match, `kept` the whole journal. `active` lists the calls under way.
+- **Dates.** `since` and `until` are UTC days (`2026-12-22`, both included) or instants with their offset
+  (`2026-12-22T00:00:00-05:00`; as an `until`, not included), so that a caller can ask for a day of its own clock.
+- **Filters.** `client` is an id or a name, `tool` a name, `outcome` one of the three.
+- **Figures.** `days` is 1 to 366 (30 at first), ending today or on `until`, UTC. Each line has `calls`, `ok`,
+  `refused`, `failed`, `ms`, `size` and `avg_ms` (null with no call). `by_day` and `by_hour` have every day and
+  every hour, one with no call as zeros; `by_hour` stops at the hour under way and is null when the range is
+  longer than 31 days. The parts add up to `total`. A zero before `complete_since` means not kept, not « no call ».
+- **How long.** Today and the `keep_days` days before it. What is older is never shown; it is deleted at the
+  engine's start, at the first call of a new day and when the number is lowered.
+- **What it does not hold:** the arguments of a call and what it answered. `reason` is the sentence the client
+  got, which can repeat the name of an item, a place or a tool. The protocol's other messages (`initialize`,
+  `tools/list`) are not calls. A token that was never issued leaves nothing; a revoked client's request leaves
+  one refused row.
+- **With the backups.** The journal is in the database: a backup holds it, a restore brings back the journal of
+  that day, and « start fresh » empties it.
+
+What it costs at size is in [scale.md](scale.md#the-journal-of-calls).
 
 ### The model key
 

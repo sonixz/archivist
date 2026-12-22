@@ -41,8 +41,10 @@ exposure.
   only: a redirect is followed unchecked.
 - **Paths are not confined.** A path given to the intake routes, or to a capture, is read with
   the user's rights, wherever it is.
-- **No durable audit.** The calls of clients are kept in memory only, the last fifty, and are
-  lost at a restart. The limit on proposals is in memory too.
+- **The journal of calls is a record, not a proof.** Each call of a client leaves a row in the Brain's
+  database (who, which tool, when, how it ended), kept 90 days by default. Whoever can write that
+  file, or holds the owner token, can change or shorten it; a restore brings back an older one; a
+  request with a token that was never issued leaves no row. The limit on proposals is in memory.
 - **What a Brain holds is sent to the model provider** when the archivist files an item, with
   your key. A captured page or a proposed item is data from outside: the engine marks it as data
   for the agents that read it, which does not make a model immune to what it says.

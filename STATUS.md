@@ -1,6 +1,6 @@
 # Status · Archivist
 
-Where the project stands, verified. Last update: 2026-12-02, end of Loop 008.
+Where the project stands, verified. Last update: 2026-12-22, end of Loop 009.
 
 ## In one paragraph
 
@@ -13,11 +13,29 @@ a folder or a web address given in the panel (`a`) or by `archivist capture`, fi
 archivist. Since Loop 007 the panel has a Costs tab: what a Brain's model calls cost, as an
 estimate, with a monthly ceiling that warns. Since Loop 008 one can ask a Brain a question
 and get an answer from what it holds, with its sources: `q` in the panel, `archivist ask` and
-`archivist chat`. The same actions exist as plain commands. 474 tests pass offline on Python 3.12
-and 3.13. Since Loop 006 the files are ready to be read by a stranger (a short README,
+`archivist chat`. The same actions exist as plain commands. Since Loop 009 the calls of the agents are
+kept in the Brain and read by dates, with their figures. 486 tests pass offline on Python 3.13 (3.12 was last
+run at Loop 008). Since Loop 006 the files are ready to be read by a stranger (a short README,
 reference documents, a security page, a front page). It is local only and not safe to expose on a
 network. The repository is public on GitHub since 2026-12-01 (`sonixz/archivist`), with a front
 page at <https://sonixz.github.io/archivist/> and a first pre-release, v0.1.0.
+
+## Loop 009 (2026-12-22): the agents' calls, kept
+
+The owner asked that all the MCP calls be logged and visible in a dashboard *(owner, 2026-12-22)*.
+
+- **One row per call** in the Brain's database (migration 0021): when, who, which tool, how long, the size of
+  the answer, and `ok`, `refused` or `failed` with the reason. Never the arguments, the answer or a token.
+- **Refusals are in it.** A call above the client's level or to an unknown tool was neither listed nor counted
+  before; it is now, and the client's total counts it.
+- **`GET /mcp/calls`** reads by pages, dates, client, tool and outcome; the fields it had are still there, and
+  `kept` is now the number of calls in the journal. **`GET /mcp/calls/stats`** gives the figures by client, tool,
+  day and hour. **`/mcp/calls/keep`** reads and sets how many days are kept (90 at first).
+- **Measured** on 100,000 calls: 11.5 MB, 4 ms to write a row, 3 ms for a page, 0.19 s for the figures of 30 days.
+- **Tests**: 486 run, 1 skipped (474 before), and a run on a really started engine, stopped and started again
+  (`devlog/loop-009.html`).
+- **Not done**: figures and pages in the panel, a plain command, a ceiling on the number of rows. A model call
+  still blocks the engine while a trusted client's proposal is filed: `ms` shows it.
 
 ## Loop 008 (2026-12-02): a conversation with the archivist
 

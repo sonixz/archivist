@@ -167,3 +167,22 @@ Also see `docs/stop-and-restart.md`: while a trusted client's proposal is filed,
 - **A long life:** hours of running, backups (they were off), a journal of months.
 - **Other machines.** One run per size, on a desktop under WSL2; a small cloud machine has a slower disk and
   one shared CPU.
+
+## The journal of calls
+
+Measured on 2026-12-22 (Loop 009), on the same machine with Python 3.13, by the engine's own functions on a
+throwaway database, 20 times each: `uv run python tools/measure_calls.py`.
+
+| 100,000 calls over 90 days | |
+|---|---:|
+| Size on disk (MB) | 11.5 |
+| Bytes for one call | 115 |
+| Write one row, with its commit: median / worst (ms) | 3.8 / 8.2 |
+| A page of 50, the newest: median / worst (ms) | 2.7 / 3.6 |
+| A page of 50, from the middle (ms) | 2.3 / 3.1 |
+| A page of 50 of one client over 30 days (ms) | 6.6 / 7.0 |
+| The figures of 30 days (ms) | 189.9 / 266.0 |
+| The figures of 90 days (ms) | 559.2 / 634.4 |
+
+The row is written in the transaction that already updated the client's total: a call commits once, as before. The
+figures read every row of the range each time: ask for them on a page's opening, not every second.
