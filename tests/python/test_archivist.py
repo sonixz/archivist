@@ -80,7 +80,7 @@ class ArchivistTests(unittest.TestCase):
         archivist.file_item(self.conn, self.client, b)
         feed = archivist.feed(self.conn)
         self.assertEqual([i["id"] for i in feed][:2], [b, a])
-        self.assertTrue(all(i["title"] != "Bienvenue dans ton Second Brain" for i in feed))
+        self.assertTrue(all(i["title"] != "Welcome to this memory" for i in feed))
         self.assertTrue(feed[0]["receipt"])
 
     def test_prompt_is_data_oriented_and_carries_the_structure(self):
