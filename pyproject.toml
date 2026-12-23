@@ -30,7 +30,7 @@ archivist = "archivist.manager.cli:main"
 # Tools of the tests and of CI, never imported by the package.
 dev = [
     "setuptools==84.2.1",
-    "ruff==0.17.6",
+    "ruff==0.17.8",
 ]
 # The official MCP Python SDK, for tools/mcp_client_trial.py and its test only: a client of the engine, never
 # imported by the package. Installed by default with `uv sync`; `uv sync --no-group mcp-sdk` leaves it out (the
