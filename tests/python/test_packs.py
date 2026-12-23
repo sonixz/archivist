@@ -4,11 +4,13 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 from archivist import brain, database
 from archivist.assistant.llm import FakeChat
 from archivist.brain import archivist, meaning, packs
 from archivist.brain.seed import seed_brain
+from tests.python.engine_process import Engine
 
 
 def make_brain(path: Path):
@@ -134,6 +136,97 @@ class PackTests(unittest.TestCase):
         with database.session(self.b) as conn:
             pending = {r["title"] for r in meaning.pending_notes(conn, "another-model")}
         self.assertTrue({"Boucle de jeu", "Économie"} <= pending)
+
+
+def rows_of(path: Path) -> dict[str, list]:
+    """Every row of every table, to see that nothing moved."""
+    conn = database.connect(path)
+    try:
+        names = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
+        return {n: [tuple(r) for r in conn.execute(f"SELECT * FROM {n}")] for n in names}
+    finally:
+        conn.close()
+
+
+class SameItemTwiceTests(unittest.TestCase):
+    """A Brain can hold two items with the same title and text; a pack of it is imported, the item once."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.a, self.b = self.root / "a.sqlite3", self.root / "b.sqlite3"
+        make_brain(self.a)
+        make_brain(self.b)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def pack(self, records: int) -> Path:
+        """Two identical items and a third one, each with a vector; the first `records` of them with an item_meta row."""
+        with database.session(self.a) as conn:
+            sp = brain.create_space(conn, "Kitchen", "resource")["id"]
+            ids = [brain.create_note(conn, t, b, sp)["id"] for t, b in
+                   (("Rye bread", "Flour and water"), ("Rye bread", "Flour and water"), ("Soup", "Leeks. See [[Rye bread]]"))]
+            for nid in ids[:records]:
+                archivist.save_meta(conn, nid, summary="A loaf.", filed=1)
+            rows = [dict(r) for r in meaning.pending_notes(conn, "fake-embed") if r["id"] in ids]
+            meaning.store_notes(conn, "fake-embed", rows,
+                                FakeChat().embed("fake-embed", [r["title"] + " " + r["body"] for r in rows]), None)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM note_related WHERE owner = ? AND other = ?",
+                                          ids[:2]).fetchone()[0], 1, "the two are each other's closest idea")
+            for nid in ids[:2]:  # the same file behind both
+                conn.execute("INSERT INTO sources (id, kind, uri, title, content_hash, status, note_id, created_at, updated_at)"
+                             " VALUES (?, 'file', 'rye.txt', 'rye.txt', 'same-text', 'ready', ?, '2026-01-01', '2026-01-01')",
+                             ("src-" + nid, nid))
+        return Path(packs.export(self.a, {"place": "Kitchen"}, self.root / "out", "Kitchen")["path"])
+
+    def check(self, db: Path, counts: dict, records: int) -> None:
+        self.assertEqual({k: counts[k] for k in ("items", "duplicates", "repeated", "vectors_copied")},
+                         {"items": 2, "duplicates": 0, "repeated": 1, "vectors_copied": 2})
+        with database.session(db) as conn:
+            def count(sql: str) -> int:
+                return conn.execute(sql).fetchone()[0]
+            layer = "(SELECT id FROM notes WHERE layer_id IS NOT NULL)"
+            self.assertEqual(count(f"SELECT COUNT(*) FROM {layer}"), 2)
+            self.assertEqual(count(f"SELECT COUNT(*) FROM note_embeddings WHERE note_id IN {layer}"), 2)
+            self.assertEqual(count(f"SELECT COUNT(*) FROM item_meta WHERE note_id IN {layer}"), records)
+            self.assertEqual(count("SELECT COUNT(*) FROM links WHERE created_by = 'import'"), 1)
+            self.assertEqual(count("SELECT COUNT(*) FROM note_related WHERE owner = other"), 0, "not related to itself")
+            self.assertEqual(count(f"SELECT COUNT(*) FROM sources WHERE note_id IN {layer}"), 1)
+            ids = [n["id"] for n in brain.graph(conn)["nodes"]]
+            self.assertEqual(len(ids), len(set(ids)), "one node per item")
+
+    def test_twins_with_a_vector_each(self):
+        self.check(self.b, packs.import_pack(self.b, self.pack(records=0))["counts"], records=0)
+
+    def test_twins_with_a_vector_and_a_record_each(self):
+        self.check(self.b, packs.import_pack(self.b, self.pack(records=2))["counts"], records=1)
+
+    def test_what_was_already_there_and_what_is_repeated_are_told_apart(self):
+        path = self.pack(records=2)
+        with database.session(self.b) as conn:
+            brain.create_note(conn, "Soup", "Leeks. See [[Rye bread]]")
+        first = packs.import_pack(self.b, path)["counts"]
+        self.assertEqual((first["items"], first["duplicates"], first["repeated"], first["vectors_copied"]), (1, 1, 1, 1))
+        again = packs.import_pack(self.b, path)["counts"]
+        self.assertEqual((again["items"], again["duplicates"], again["repeated"], again["vectors_copied"]), (0, 3, 0, 0))
+
+    def test_an_import_that_breaks_at_its_end_leaves_the_brain_as_it_was(self):
+        path, before = self.pack(records=2), rows_of(self.b)
+        with mock.patch.object(packs.database, "record_event", side_effect=RuntimeError("broken")):
+            with self.assertRaises(RuntimeError):
+                packs.import_pack(self.b, path)
+        self.assertEqual(rows_of(self.b), before)
+
+    def test_over_http_on_a_started_engine(self):
+        path = self.pack(records=2)
+        engine = Engine(self.root / "home").start()
+        try:
+            out = engine.owner("POST", "/packs/import", {"path": str(path)})
+            self.assertEqual((out["counts"]["items"], out["counts"]["repeated"]), (2, 1))
+            self.assertEqual([x["items_now"] for x in engine.owner("GET", "/packs/layers")["layers"]], [2])
+        finally:
+            engine.stop()
 
 
 class OriginalsInPacksTests(unittest.TestCase):
