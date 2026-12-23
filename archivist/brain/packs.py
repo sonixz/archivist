@@ -104,8 +104,13 @@ def _cols(conn: sqlite3.Connection, schema: str, table: str) -> list[str]:
     return [r[1] for r in conn.execute(f"PRAGMA {schema}.table_info({table})")]
 
 
+# The layer an item or a place came with is this Brain's own record (pack_layers): a pack holds none, so a row
+# copied with it would refer to nothing and the database would refuse it.
+NOT_COPIED = ("layer_id",)
+
+
 def _copy(conn: sqlite3.Connection, table: str, where: str, args: list[Any]) -> int:
-    cols = [c for c in _cols(conn, "src", table) if c in set(_cols(conn, "main", table))]
+    cols = [c for c in _cols(conn, "src", table) if c in set(_cols(conn, "main", table)) and c not in NOT_COPIED]
     names = ", ".join(cols)
     cur = conn.execute(f"INSERT OR IGNORE INTO main.{table} ({names}) SELECT {names} FROM src.{table} WHERE {where}", args)
     return cur.rowcount
@@ -142,9 +147,8 @@ def export(db_path: Path, selection: dict[str, Any], out_dir: Path, title: str, 
             qs = ",".join("?" * len(spaces))
             qn = ",".join("?" * len(ids))
             n["places"] = _copy(conn, "spaces", f"id IN ({qs})", spaces)
-            conn.execute("UPDATE main.spaces SET layer_id = NULL, archived_at = NULL")
+            conn.execute("UPDATE main.spaces SET archived_at = NULL")
             n["items"] = _copy(conn, "notes", f"id IN ({qn})", ids)
-            conn.execute("UPDATE main.notes SET layer_id = NULL")
             n["links"] = _copy(conn, "links", f"from_note IN ({qn}) AND to_note IN ({qn})", ids + ids)
             _copy(conn, "tags", f"id IN (SELECT tag_id FROM src.note_tags WHERE note_id IN ({qn}))", ids)
             _copy(conn, "note_tags", f"note_id IN ({qn})", ids)
