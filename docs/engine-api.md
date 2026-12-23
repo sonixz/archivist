@@ -216,6 +216,6 @@ A pack is a selection of a Brain exported to a file, imported elsewhere as a lay
 
 | Route | |
 |---|---|
-| `POST /packs/preview`, `POST /packs/export` | preview and export a selection |
+| `POST /packs/preview`, `POST /packs/export` | preview and export a selection; what came in as a layer leaves like the rest, and the pack does not say which layer it was |
 | `POST /packs/import` | import a pack as a layer; body `path`. All of it or nothing in the database. Its `counts`: `items` taken, `duplicates` (same title and text as an item already in the Brain, not taken), `repeated` (the pack holds the item more than once: taken once, with the first record met), `vectors_copied`, `re_embed` (another model: the vectors are computed again) |
 | `GET /packs/layers`, `PATCH /packs/layers/{id}`, `POST /packs/layers/{id}/merge`, `DELETE /packs/layers/{id}` | the layers: list, change, merge into the Brain, remove |

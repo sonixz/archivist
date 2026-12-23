@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 012 · What came in can leave · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--soft); font-size: 0.9rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 012 · 2026-12-23</p>
+<h1>What came in can leave</h1>
+<p class="meta">A Brain that holds an imported pack can be exported, whole or in part.</p>
+
+<h2>What started it</h2>
+<p>The owner wants to take his data out as a pack. His Brain is one imported pack, and the export answered with an
+error.</p>
+
+<h2>What was wrong</h2>
+<p>What comes in with a pack or a folder is marked with its layer, so that it can be switched off or removed together.
+The export copied that mark into the new file, where the list of layers is empty: the database refused a reference to
+nothing. One item of a layer in the selection was enough, even in a place of one's own.</p>
+
+<h2>What changed</h2>
+<p>The mark is not copied any more. The Brain exported keeps its layers; the pack does not mention them.</p>
+
+<h2>A run, before and after</h2>
+<p>A made-up Brain that holds one pack.</p>
+<pre>before  everything            IntegrityError: FOREIGN KEY constraint failed
+        a place of the layer  IntegrityError: FOREIGN KEY constraint failed
+        one of its items      IntegrityError: FOREIGN KEY constraint failed
+        a place of one's own  exported
+
+after   everything            3 items, 2 places, 1 link
+        a place of the layer  2 items
+        one of its items      1 item
+        a place of one's own  exported</pre>
+<p>The same on a made-up Brain of 1,861 items, 23 places and 4,301 links, a vector each: imported as a layer, exported
+whole in about two seconds, imported elsewhere, with the same counts each time.</p>
+
+<h2>Tests</h2>
+<p>505 tests, 1 skipped (498 before): all pass on Python 3.12 and 3.13. The fix is also alone on a branch cut from the fix
+before it: 486 tests there. In a first full run, while another program loaded the machine, four failed (two on each
+Python: panel, restart, filing). Each passed 4 times out of 4 with the fix and without it, and a second full run passed
+on both. The cause of those four is not proven.</p>
+
+<h2>What is not done</h2>
+<ul>
+<li>The owner's own Brain was not exported here.</li>
+<li>The extra fields of typed items (a recipe, a book) still do not travel in a pack.</li>
+</ul>
+</main>
+</body>
+</html>

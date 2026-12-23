@@ -1,6 +1,6 @@
 # Status · Archivist
 
-Where the project stands, verified. Last update: 2026-12-23, end of Loop 011.
+Where the project stands, verified. Last update: 2026-12-23, end of Loop 012.
 
 ## In one paragraph
 
@@ -14,7 +14,7 @@ archivist. Since Loop 007 the panel has a Costs tab: what a Brain's model calls 
 estimate, with a monthly ceiling that warns. Since Loop 008 one can ask a Brain a question
 and get an answer from what it holds, with its sources: `q` in the panel, `archivist ask` and
 `archivist chat`. The same actions exist as plain commands. Since Loop 009 the calls of the agents are
-kept in the Brain and read by dates, with their figures. 498 tests pass offline on Python 3.12
+kept in the Brain and read by dates, with their figures. 505 tests pass offline on Python 3.12
 and 3.13. Since Loop 006 the files are ready to be read by a stranger (a short README,
 reference documents, a security page, a front page). It is local only and not safe to expose on a
 network. The repository is public on GitHub since 2026-12-01 (`sonixz/archivist`), with a front
@@ -22,6 +22,18 @@ page at <https://sonixz.github.io/archivist/> and a first pre-release, v0.1.0.
 
 Loops 009 and 010 were accepted by the owner, with 90 days for the journal of calls; a remote assistant comes later
 *(owner, 2026-12-22, relayed by another session)*.
+
+## Loop 012 (2026-12-23): a Brain that holds an imported pack can be exported
+
+- **The failure**: an export with one item or one place of a layer (a pack or a folder imported) answered HTTP 500. The
+  layer of a row refers to a table a pack leaves empty.
+- **Now**: the layer is not copied. The Brain exported keeps it; the pack says nothing of it.
+- **Checked**: of the fourteen references the tables of a pack hold, only that one, on items and on places, pointed at
+  an empty table. A test fails if another appears.
+- **Tests**: 505, 1 skipped (498 before): all pass on Python 3.12 and 3.13. The fix is also alone on a branch cut from
+  10109f4, `fix/pack-export-with-a-layer`: 486 there (479 before). In a first full run, while another program loaded
+  the machine, four failed (two on each Python: panel, restart, filing); each passed 4 times out of 4 with the fix and
+  without it, and a second full run passed on both.
 
 ## Loop 011 (2026-12-23): a pack that holds the same item twice
 

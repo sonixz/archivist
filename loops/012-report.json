@@ -1,0 +1,87 @@
+{
+ "schemaVersion": "loop0.report/1",
+ "projectId": "archivist",
+ "loopId": "loop-012",
+ "summary": "A Brain that holds a layer (an imported pack or folder) can be exported, whole or in part. It answered HTTP 500 before. The layer of a row is not copied into a pack any more; the Brain exported keeps it. The fix is on the working branch and alone on a branch cut from 10109f4, pushed on the owner's word. 505 tests pass on the working branch on Python 3.12 and 3.13; on the fix branch, four of 486 failed in a first full run and all pass in a second one, on both.",
+ "delivered": [
+  "export never copies layer_id; foreign keys stay on.",
+  "7 new tests: whole, a place of the layer, one item, an item moved elsewhere, a layer made from a folder, the route on a started engine, and no reference to a table a pack leaves empty.",
+  "The branch fix/pack-export-with-a-layer (e6e6541), cut from 10109f4, which changes only packs.py and its tests."
+ ],
+ "changedFiles": [
+  "README.md",
+  "STATUS.md",
+  "archivist/brain/packs.py",
+  "devlog/index.html",
+  "devlog/loop-012.html",
+  "docs/engine-api.md",
+  "loops/012-mission.md",
+  "loops/012-report.json",
+  "tests/python/test_packs.py"
+ ],
+ "decisions": [
+  "Said by the owner (2026-12-23, relayed): arrange the export; the branch of the fix is pushed once its tests pass. The working branch and main were not pushed.",
+  "Proposed and built: the copy leaves layer_id out, instead of turning foreign keys off.",
+  "Deviation from the mission: it put pushing out of scope; the owner then asked for the push of the fix branch."
+ ],
+ "tests": [
+  {
+   "command": "tests.python.test_packs.LayerExportTests before the fix, on 10109f4",
+   "result": "passed",
+   "notes": "The 6 tests written then fail there, as wanted: 5 on the FOREIGN KEY error, 1 on a name the fix adds. A seventh, one item of the layer, was added with the fix; the same case was seen failing by a script."
+  },
+  {
+   "command": "tests.python.test_packs after the fix, on both branches",
+   "result": "passed",
+   "notes": "19 of 19 on each."
+  },
+  {
+   "command": "The whole suite on the working branch, Python 3.13 and 3.12",
+   "result": "passed",
+   "notes": "505 tests, 1 skipped, on each."
+  },
+  {
+   "command": "The whole suite on fix/pack-export-with-a-layer, first run, Python 3.13 and 3.12",
+   "result": "failed",
+   "notes": "Two failures on each: test_panel_costs.CostsPanelTests and test_stop_and_restart.StopDuringFilingTests (3.13), test_panel_capture.SlowBrainTests and test_inbox_filing.FiledAtTheNextStartTests (3.12). Repeated 4 times each, with the fix and on 10109f4: all pass. Cause not proven; the machine was loaded and its clock jumps."
+  },
+  {
+   "command": "The whole suite on fix/pack-export-with-a-layer, second run, Python 3.13 and 3.12",
+   "result": "passed",
+   "notes": "486 tests, 1 skipped, on each."
+  },
+  {
+   "command": "A made-up Brain of 1,861 items imported as a layer, exported whole, imported elsewhere",
+   "result": "passed",
+   "notes": "Same items, places, links and vectors each time; about 2 s for the export."
+  },
+  {
+   "command": "tools/check_public.py, test_public",
+   "result": "passed",
+   "notes": "On the final files."
+  },
+  {
+   "command": "The export of the owner's own Brain",
+   "result": "not_run",
+   "notes": "Not available here."
+  }
+ ],
+ "blockers": [],
+ "remainingWork": [
+  "The export of the owner's own Brain.",
+  "Tests that fail now and then on this machine: panel, restart, filing, undo.",
+  "The fields of typed items do not travel in a pack.",
+  "An undo and the limit of proposals that do not depend on the wall clock."
+ ],
+ "recommendedNextSteps": [
+  "The fields of typed items in a pack."
+ ],
+ "reportedAt": "2026-12-23",
+ "submittedBy": "Claude Code (Claude Opus 5.6)",
+ "cost": {
+  "durationSeconds": null,
+  "inputTokens": null,
+  "outputTokens": null,
+  "usd": null
+ }
+}
