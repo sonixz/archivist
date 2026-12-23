@@ -113,6 +113,10 @@ the costs Loop 007 and the conversation with the archivist Loop 008 (done; the r
 - `pydantic` is imported directly and declared only through fastapi; dead names left by the
   split; two unclosed-database warnings on Python 3.13.
 - The stdio relay always calls 127.0.0.1.
+- An undo finds the links to take away by their date: when the clock steps back, it can take away an older link of the
+  archivist. Seen in a test, 2 times in 20, on a machine whose clock jumps by 73 seconds.
+- A pack: an item whose twin is in the trash counts as already there and is not taken; the fields of a typed item
+  (`item_props`) do not travel; when two identical items have different records, only the first one met is kept.
 - `GET /brain/graph` keeps the links of an item in the trash: an edge can name an id that is not among the nodes, and
   the weight of the item at its other end counts it. The whole graph comes in one answer, with no limit.
 - `GET /brain/meaning/map` computes in plain Python and keeps its result in memory only: about 1, 3 and 8 s the first

@@ -1,6 +1,6 @@
 # Status · Archivist
 
-Where the project stands, verified. Last update: 2026-12-22, end of Loop 010.
+Where the project stands, verified. Last update: 2026-12-23, end of Loop 011.
 
 ## In one paragraph
 
@@ -14,7 +14,7 @@ archivist. Since Loop 007 the panel has a Costs tab: what a Brain's model calls 
 estimate, with a monthly ceiling that warns. Since Loop 008 one can ask a Brain a question
 and get an answer from what it holds, with its sources: `q` in the panel, `archivist ask` and
 `archivist chat`. The same actions exist as plain commands. Since Loop 009 the calls of the agents are
-kept in the Brain and read by dates, with their figures. 493 tests pass offline on Python 3.12
+kept in the Brain and read by dates, with their figures. 498 tests pass offline on Python 3.12
 and 3.13. Since Loop 006 the files are ready to be read by a stranger (a short README,
 reference documents, a security page, a front page). It is local only and not safe to expose on a
 network. The repository is public on GitHub since 2026-12-01 (`sonixz/archivist`), with a front
@@ -22,6 +22,20 @@ page at <https://sonixz.github.io/archivist/> and a first pre-release, v0.1.0.
 
 Loops 009 and 010 were accepted by the owner, with 90 days for the journal of calls; a remote assistant comes later
 *(owner, 2026-12-22, relayed by another session)*.
+
+## Loop 011 (2026-12-23): a pack that holds the same item twice
+
+- **The failure**: two items of a pack with the same title and text became one new item, but its vector and its record
+  were inserted twice. The import was lost with an HTTP 500. The owner met it with a pack of a real Brain.
+- **Now**: the item is taken once, with one vector and one record, the first one met. It is not related to itself and
+  the same source is attached to it once.
+- **The counts**: `duplicates` is what was already in the Brain; `repeated`, new, is what the pack holds more than once.
+- **A failed import leaves nothing in the database**: checked on the real failure before the fix, and by a test.
+- **Read**: no other insert of the engine has this weakness.
+- **Tests**: 498, 1 skipped (493 before): all pass on Python 3.12 and 3.13. The fix is also alone on a branch cut from
+  79cba77, `fix/pack-import-same-item-twice`: 479 there (474 before), all pass on 3.13; on 3.12 two failed in the full
+  run, one of the panel and one of the undo, and passed when repeated. The undo's also fails without the fix (2 times
+  in 20): the clock of the machine jumps by 73 seconds, back and forth (see BACKLOG).
 
 ## Loop 010 (2026-12-22): the model key
 

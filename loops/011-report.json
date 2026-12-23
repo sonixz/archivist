@@ -1,0 +1,90 @@
+{
+ "schemaVersion": "loop0.report/1",
+ "projectId": "archivist",
+ "loopId": "loop-011",
+ "summary": "A pack that holds two items with the same title and text is imported, the item once, with one vector and one record. It was lost with an HTTP 500 before. The counts tell what was already in the Brain (duplicates) from what the pack repeats (repeated). The fix is on the working branch and alone on a branch cut from 79cba77, pushed on the owner's word. 498 tests on the working branch, all pass on Python 3.12 and 3.13; on the fix branch all 479 pass on 3.13, and two failed once on 3.12 and passed when repeated.",
+ "delivered": [
+  "import_pack keeps one vector, one item_meta row and one copy of the same source per new item, and does not relate an item to itself.",
+  "A new count, repeated; duplicates now counts only what was already in the Brain.",
+  "5 new tests, one over HTTP on a started engine, one that a failed import leaves every table as it was.",
+  "The branch fix/pack-import-same-item-twice (10109f4), cut from 79cba77, which changes only packs.py and its tests."
+ ],
+ "changedFiles": [
+  "BACKLOG.md",
+  "README.md",
+  "STATUS.md",
+  "archivist/brain/packs.py",
+  "devlog/index.html",
+  "devlog/loop-011.html",
+  "docs/engine-api.md",
+  "loops/011-mission.md",
+  "loops/011-report.json",
+  "tests/python/test_packs.py"
+ ],
+ "decisions": [
+  "Asked (2026-12-23, by the session that reported the failure): one row per new item, the first one met; two branches.",
+  "Said by the owner (2026-12-23, relayed): push the branch of the fix. The working branch and main were not pushed.",
+  "Proposed and built: the count repeated; no relation of an item to itself; the same source attached once.",
+  "Deviation from the mission: it put pushing out of scope; the owner then asked for the push of the fix branch."
+ ],
+ "tests": [
+  {
+   "command": "tests.python.test_packs before the fix, on 79cba77",
+   "result": "passed",
+   "notes": "The 5 new tests fail there, as wanted: UNIQUE constraint failed on note_embeddings.note_id, and on item_meta.note_id when both items have a record. The 7 others pass."
+  },
+  {
+   "command": "tests.python.test_packs after the fix, on both branches",
+   "result": "passed",
+   "notes": "12 of 12 on each."
+  },
+  {
+   "command": "The whole suite on the working branch, Python 3.13 and 3.12",
+   "result": "passed",
+   "notes": "498 tests, 1 skipped, on each."
+  },
+  {
+   "command": "The whole suite on fix/pack-import-same-item-twice, Python 3.13",
+   "result": "passed",
+   "notes": "479 tests, 1 skipped."
+  },
+  {
+   "command": "The whole suite on fix/pack-import-same-item-twice, Python 3.12",
+   "result": "failed",
+   "notes": "477 pass or skip, 2 fail: test_panel.WholePathTests (a pop-up covered the text looked for; passed 3 times out of 3 when repeated) and test_rules_trial.CorrectionTests (then 22 of 23 with the fix; on plain 79cba77, 2 failures in 23: not from the fix)."
+  },
+  {
+   "command": "POST /packs/import on a started engine at 79cba77, before and after the fix",
+   "result": "passed",
+   "notes": "Before: 500, no table changed, no new file. After: 201 with true counts. A made-up pack."
+  },
+  {
+   "command": "ruff on the two files, tools/check_public.py, test_public",
+   "result": "passed",
+   "notes": "On the final files."
+  },
+  {
+   "command": "The owner's own pack",
+   "result": "not_run",
+   "notes": "Not available here."
+  }
+ ],
+ "blockers": [],
+ "remainingWork": [
+  "The import of the owner's own pack.",
+  "An undo and the limit of proposals that do not depend on the wall clock.",
+  "In a pack: an item whose twin is in the trash is not taken; the fields of typed items do not travel."
+ ],
+ "recommendedNextSteps": [
+  "Dates that do not go back, for the undo and the limits.",
+  "The items of a pack whose twin is in the trash."
+ ],
+ "reportedAt": "2026-12-23",
+ "submittedBy": "Claude Code (Claude Opus 5.6)",
+ "cost": {
+  "durationSeconds": null,
+  "inputTokens": null,
+  "outputTokens": null,
+  "usd": null
+ }
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 011 · The same item twice · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--soft); font-size: 0.9rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 011 · 2026-12-23</p>
+<h1>The same item twice</h1>
+<p class="meta">A pack that holds two identical items is imported, and says so, where it was lost with an error.</p>
+
+<h2>What started it</h2>
+<p>The owner imported a pack of a real Brain and got an error: nothing was taken. The pack held two items with the same
+title and the same text.</p>
+
+<h2>What was wrong</h2>
+<p>An import skips an item it already has. The second of two identical items was therefore joined to the first one, just
+taken. Its vector was then written a second time for the same item, which the database refuses, and everything was
+undone.</p>
+
+<h2>What changed</h2>
+<ul>
+<li>One vector and one record per item taken: the first one met.</li>
+<li>The item is not shown as related to itself, and the file behind both is attached once.</li>
+<li>The counts tell apart <code>duplicates</code> (already in the Brain) and <code>repeated</code> (more than once in
+the pack).</li>
+</ul>
+
+<h2>A run on a started engine</h2>
+<p>A made-up pack: two identical items and a third one, a vector each.</p>
+<pre>before  POST /packs/import
+500 Internal Server Error     tables changed: none, new files: none
+log: sqlite3.IntegrityError: UNIQUE constraint failed: note_embeddings.note_id
+
+after   POST /packs/import
+201 "counts": {"items": 2, "places": 1, "links": 1, "vectors_copied": 2,
+               "duplicates": 0, "repeated": 1, "re_embed": false, "originals": 0}</pre>
+<p>When both items also have a record, the same failure named <code>item_meta.note_id</code>. Both are tested.</p>
+
+<h2>Tests</h2>
+<p>498 tests, 1 skipped (493 before): all pass on Python 3.12 and 3.13. The fix is also alone on a branch cut from an
+older commit: 479 tests there, all pass on 3.13. On 3.12 two failed in the full run and passed when repeated: one of the
+panel, where a message covered the sentence looked for, and one of the undo, which fails without the fix too (2 times in
+20). The clock of the machine was measured: it jumps by 73 seconds, back and forth, every few seconds.</p>
+
+<h2>What is not done</h2>
+<ul>
+<li>The owner's own pack was not tried here.</li>
+<li>When the two items have different records (another summary, another place), only the first one met is kept.</li>
+<li>An item whose twin is in the trash still counts as already there, and is not taken.</li>
+</ul>
+</main>
+</body>
+</html>
