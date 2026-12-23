@@ -1,14 +1,19 @@
 """First-run content. A new Brain starts almost empty (Loop 9): the Inbox and a short
 Getting started guide. Its places and themes grow from what you put in it.
 
-The older demo seed (English welcome notes plus preset areas such as Famille and Santé)
-is kept for the tests only: ARCHIVIST_SEED=demo, or seed_all() in tests.
+ARCHIVIST_SEED=none starts with the Inbox alone. The older demo seed (English welcome notes plus preset
+areas such as Famille and Santé) is kept for the tests only: ARCHIVIST_SEED=demo, or seed_all() in tests.
+
+The guide was in French and described the desktop app until 2026-12-23. A Brain that still holds that one
+exactly as it was written gets the guide of today in its place, once (replace_french_guide).
 """
 from __future__ import annotations
 
 import sqlite3
+import uuid
 
 from archivist import brain, database, env
+from archivist.events import utc_now
 
 WELCOME = [
     ("Welcome to your Second Brain", "idea",
@@ -48,6 +53,35 @@ def seed_all(conn: sqlite3.Connection) -> None:
 
 
 GUIDE = [
+    ("Welcome to this memory", "idea",
+     "This memory is for your agents. They bring what they learn while they work; the archivist reads it, files it "
+     "in the right place and links it to what is already here. You read, you ask, you decide.\n\n"
+     "1. [[How an agent writes here]]\n2. [[Finding things again]]\n\n"
+     "You can delete this guide whenever you want.\n\n#guide"),
+    ("How an agent writes here", "note",
+     "Each agent gets its own access: a name, a token, and a level — read only, propose items, or also propose "
+     "changes. It connects over MCP with that token.\n\n"
+     "An agent never writes directly. It proposes; the archivist files: it picks the place, creates one when none "
+     "fits, sums up a long text, links the item to its neighbours by meaning, and gives a receipt. When it is not "
+     "sure, the item stays in the Inbox.\n\n"
+     "An access you trust is filed at once. Any other waits for you: approve or reject each proposal. An access can "
+     "be revoked: its token stops working at once.\n\n"
+     "Filing, summaries and links by meaning use your model key. Without one, what is proposed waits in the "
+     "Inbox.\n\n"
+     "Back to [[Welcome to this memory]].\n\n#guide"),
+    ("Finding things again", "note",
+     "Search by meaning: « the note about agents that… » finds it even when the words differ. With no model key, "
+     "the search goes by words.\n\n"
+     "Ask a question: with your model key, the answer is written from your notes, and names the ones it used.\n\n"
+     "Places hold the items: projects, areas, resources, archives. The archivist creates projects, areas and "
+     "resources as it goes, and the Inbox holds what it could not place. The graph shows the places, the items and "
+     "their links.\n\n"
+     "A Brain pack takes notes out, all of them or one place, and brings them into another Brain.\n\n"
+     "Back to [[Welcome to this memory]].\n\n#guide"),
+]
+
+# The guide of before, kept word for word: only a Brain that holds exactly this gets the new one.
+FRENCH_GUIDE = [
     ("Bienvenue dans ton Second Brain", "idea",
      "Ton Brain prend tout ce que tu lui donnes, le comprend, le classe et le relie.\n\n"
      "1. [[Capturer n'importe quoi]]\n2. [[Comment le Brain classe]]\n3. [[Retrouver et explorer]]\n"
@@ -87,9 +121,50 @@ def seed_brain(conn: sqlite3.Connection) -> bool:
     return True
 
 
+def replace_french_guide(conn: sqlite3.Connection) -> bool:
+    """The French guide gives its place to the guide of today when it is exactly as it was written: its five notes,
+    all of them, in one place, neither edited, pinned nor in the trash, with nothing else of the Brain linked to
+    them. Otherwise nothing is touched. Done once, recorded by a setting. The rows are written here and not with
+    brain.create_note, which also looks for the titles in the user's own items: nothing of theirs moves."""
+    if database.get_setting(conn, "guide_replaced_at"):
+        return False
+    rows = conn.execute("SELECT id, space_id, title, kind, body, status, pinned FROM notes WHERE source = 'seed'").fetchall()
+    if sorted((r["title"], r["kind"], r["body"]) for r in rows) != sorted(FRENCH_GUIDE):
+        return False
+    if len({r["space_id"] for r in rows}) != 1 or any(r["status"] != "active" or r["pinned"] for r in rows):
+        return False
+    old = [r["id"] for r in rows]
+    five = ",".join("?" * len(old))
+    if conn.execute(f"SELECT 1 FROM links WHERE (from_note IN ({five})) != (to_note IN ({five})) LIMIT 1", old + old).fetchone():
+        return False
+    if conn.execute(f"SELECT 1 FROM sources WHERE note_id IN ({five}) LIMIT 1", old).fetchone():
+        return False
+    now = utc_now()
+    new = {title: uuid.uuid4().hex[:16] for title, _, _ in GUIDE}
+    for title, kind, body in GUIDE:
+        conn.execute("INSERT INTO notes (id, space_id, title, body, kind, source, created_at, updated_at)"
+                     " VALUES (?, ?, ?, ?, ?, 'seed', ?, ?)", (new[title], rows[0]["space_id"], title, body, kind, now, now))
+    if conn.execute("SELECT 1 FROM tags WHERE name = 'guide'").fetchone() is None:
+        conn.execute("INSERT INTO tags (name) VALUES ('guide')")
+    for title, _, body in GUIDE:
+        conn.execute("INSERT INTO note_tags (note_id, tag_id) SELECT ?, id FROM tags WHERE name = 'guide'", (new[title],))
+        for target in {m.group(1).strip() for m in brain.WIKILINK.finditer(body)}:
+            conn.execute("INSERT INTO links (from_note, to_note, kind, created_by, created_at)"
+                         " VALUES (?, ?, 'wikilink', 'user', ?)", (new[title], new[target], now))
+    conn.execute(f"DELETE FROM notes WHERE id IN ({five})", old)  # their links, themes and vectors go with them
+    database.set_setting(conn, "guide_replaced_at", now)
+    return True
+
+
 def seed_for_app(conn: sqlite3.Connection) -> None:
-    """The first start: the fresh Brain, or the demo content (ARCHIVIST_SEED=demo: tests)."""
-    if env.get("SEED") == "demo":
+    """The start: a fresh Brain gets the guide, the demo content (ARCHIVIST_SEED=demo: tests) or, with
+    ARCHIVIST_SEED=none, its Inbox alone, and keeps it so. An untouched French guide is replaced."""
+    choice = (env.get("SEED") or "").strip().lower()
+    if choice == "demo":
         seed_all(conn)
-    else:
-        seed_brain(conn)
+    elif choice == "none":
+        brain.ensure_inbox(conn)
+        if not database.get_setting(conn, "seeded_v1"):
+            database.set_setting(conn, "seeded_v2", True)
+    elif not seed_brain(conn):
+        replace_french_guide(conn)

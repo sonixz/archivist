@@ -96,7 +96,8 @@ def _excerpt(text: str, limit: int) -> str:
 def gather(conn: sqlite3.Connection, client: Any | None, question: str,
            thread: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[tuple[str, dict[str, Any], str]], bool]:
     """The passages for a question, and the vector calls the search made (to be recorded later, by the caller).
-    Reads only. The first-run guide (items of source « seed ») is left out: it describes the desktop app."""
+    Reads only. The first-run guide (items of source « seed ») is left out: it describes the engine, not
+    what the user knows."""
     from archivist.brain import meaning
     from archivist.brain.archivist import place_label
     from archivist.sources import core as sources

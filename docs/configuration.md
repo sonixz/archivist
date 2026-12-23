@@ -31,7 +31,7 @@ per problem, naming the variable.
 | `ARCHIVIST_FAKE_DELAY_MS` | none | With the stand-in only. Milliseconds it waits before each answer, as a real model call takes time. |
 | `ARCHIVIST_FAKE_TITLES` | none | With the stand-in only. `rename`: it rewrites the title of what it files, as a real model does. |
 | `ARCHIVIST_BACKUPS` | on | `off`: no automatic backup (by default one is made a minute after the start, then whenever the last one is older than a day). |
-| `ARCHIVIST_SEED` | none | `demo`: a new Brain starts with the tests' demo content instead of the short guide. |
+| `ARCHIVIST_SEED` | the short guide | What a new Brain starts with. `none`: its Inbox and no guide, for good. `demo`: the tests' demo content. Without it, a Brain that still holds the French guide of before 2026-12-23 exactly as it was written gets the guide of today in its place, once; with `none`, no guide is written. |
 | `ARCHIVIST_OCR`, `ARCHIVIST_OCR_PAGES` | Tesseract when installed | `off`, `fake` or `recorded` (replays the JSON file named by `ARCHIVIST_OCR_PAGES`). |
 
 Each `ARCHIVIST_<NAME>` is also read as `SBGD_<NAME>`, its name in Second Brain GD, when the new
