@@ -288,13 +288,17 @@ def import_pack(db_path: Path, path: Path) -> dict[str, Any]:
                 _insert(conn, "spaces", cols)
             existing = {_hash(r["title"], r["body"]): r["id"] for r in conn.execute("SELECT id, title, body FROM notes")}
             note_map: dict[str, str] = {}
-            dupes = 0
+            taken: set[str] = set()  # the new ids: two identical items of the pack are one new item here
+            dupes = repeated = 0
             for n in src.execute("SELECT * FROM notes"):
                 n = dict(n)
                 h = _hash(n["title"], n["body"])
                 if h in existing:
                     note_map[n["id"]] = existing[h]
-                    dupes += 1
+                    if existing[h] in taken:
+                        repeated += 1
+                    else:
+                        dupes += 1
                     continue
                 new = uuid.uuid4().hex[:16]
                 note_map[n["id"]] = new
@@ -302,6 +306,7 @@ def import_pack(db_path: Path, path: Path) -> dict[str, Any]:
                 cols.update(id=new, space_id=space_map.get(n["space_id"], "inbox"), layer_id=layer, source="import")
                 _insert(conn, "notes", cols)
                 existing[h] = new
+                taken.add(new)
             links = 0
             for lk in src.execute("SELECT * FROM links"):
                 a, b = note_map.get(lk["from_note"]), note_map.get(lk["to_note"])
@@ -315,30 +320,37 @@ def import_pack(db_path: Path, path: Path) -> dict[str, Any]:
                     tid = conn.execute("SELECT id FROM tags WHERE name = ?", (r["name"],)).fetchone()["id"]
                     conn.execute("INSERT OR IGNORE INTO note_tags (note_id, tag_id) VALUES (?, ?)", (nid, tid))
             ours = {r["id"] for r in conn.execute("SELECT id FROM notes WHERE layer_id = ?", (layer,))}
+            done: set[str] = set()  # one record per new item: the first one met
             for m in src.execute("SELECT * FROM item_meta"):
                 nid = note_map.get(m["note_id"])
-                if nid in ours:
+                if nid in ours and nid not in done:
+                    done.add(nid)
                     cols = {k: m[k] for k in m.keys() if k in set(_cols_main(conn, "item_meta"))}
                     cols["note_id"] = nid
                     _insert(conn, "item_meta", cols)
             vectors = 0
             if same_model:
+                done = set()  # one vector per new item
                 for e in src.execute("SELECT * FROM note_embeddings"):
                     nid = note_map.get(e["note_id"])
-                    if nid in ours:
+                    if nid in ours and nid not in done:
+                        done.add(nid)
                         cols = {k: e[k] for k in e.keys() if k in set(_cols_main(conn, "note_embeddings"))}
                         cols["note_id"] = nid
                         _insert(conn, "note_embeddings", cols)
                         vectors += 1
                 for r in src.execute("SELECT * FROM note_related"):
                     a, b = note_map.get(r["owner"]), note_map.get(r["other"])
-                    if a in ours and b:
+                    if a in ours and b and a != b:
                         conn.execute("INSERT OR IGNORE INTO note_related (owner, other, score) VALUES (?, ?, ?)", (a, b, r["score"]))
             have_sources = {r["content_hash"] for r in conn.execute("SELECT content_hash FROM sources WHERE content_hash IS NOT NULL")}
+            attached: set[tuple[str, str]] = set()  # the same text behind two identical items: once
             for s in src.execute("SELECT * FROM sources"):
                 nid = note_map.get(s["note_id"]) if s["note_id"] else None
-                if s["content_hash"] in have_sources or nid not in ours:
+                if s["content_hash"] in have_sources or nid not in ours or (nid, s["content_hash"]) in attached:
                     continue
+                if s["content_hash"]:
+                    attached.add((nid, s["content_hash"]))
                 sid = uuid.uuid4().hex[:16]
                 cols = {k: s[k] for k in s.keys() if k in set(_cols_main(conn, "sources"))}
                 cols.update(id=sid, note_id=nid)
@@ -358,11 +370,12 @@ def import_pack(db_path: Path, path: Path) -> dict[str, Any]:
             root = db_path.parent.parent if db_path.parent.name == "data" else db_path.parent
             kept = import_originals(path, root)
             counts = {"items": len(ours), "places": len(space_map), "links": links, "vectors_copied": vectors,
-                      "duplicates": dupes, "re_embed": not same_model, "originals": kept}
+                      "duplicates": dupes, "repeated": repeated, "re_embed": not same_model, "originals": kept}
             conn.execute("UPDATE pack_layers SET counts = ? WHERE id = ?", (json.dumps(counts), layer))
             database.record_event(conn, {"timestamp": now, "component": "packs", "stage": "import", "status": "ok",
                                          "message": f"Pack imported: {manifest.get('title')} ({len(ours)} items, "
-                                                    f"{dupes} already here)", "details": counts})
+                                                    f"{dupes} already here, {repeated} repeated in the pack)",
+                                         "details": counts})
         src.close()
         return {"layer_id": layer, "title": manifest.get("title"), "counts": counts, "manifest": manifest}
     finally:
