@@ -1,6 +1,6 @@
 # Status · Archivist
 
-Where the project stands, verified. Last update: 2026-12-23, end of Loop 012.
+Where the project stands, verified. Last update: 2026-12-23, end of Loop 013.
 
 ## In one paragraph
 
@@ -14,7 +14,7 @@ archivist. Since Loop 007 the panel has a Costs tab: what a Brain's model calls 
 estimate, with a monthly ceiling that warns. Since Loop 008 one can ask a Brain a question
 and get an answer from what it holds, with its sources: `q` in the panel, `archivist ask` and
 `archivist chat`. The same actions exist as plain commands. Since Loop 009 the calls of the agents are
-kept in the Brain and read by dates, with their figures. 505 tests pass offline on Python 3.12
+kept in the Brain and read by dates, with their figures. 514 tests pass offline on Python 3.12
 and 3.13. Since Loop 006 the files are ready to be read by a stranger (a short README,
 reference documents, a security page, a front page). It is local only and not safe to expose on a
 network. The repository is public on GitHub since 2026-12-01 (`sonixz/archivist`), with a front
@@ -22,6 +22,20 @@ page at <https://sonixz.github.io/archivist/> and a first pre-release, v0.1.0.
 
 Loops 009 and 010 were accepted by the owner, with 90 days for the journal of calls; a remote assistant comes later
 *(owner, 2026-12-22, relayed by another session)*.
+
+## Loop 013 (2026-12-23): a first-run guide in English, about this engine
+
+- **The guide** is three short notes in English (what this memory is for, how an agent writes here, how to find things
+  again) in place of five in French that described the desktop app. Each sentence was checked against the code; three of
+  the text given were corrected (what needs a model key, what places the archivist creates).
+- **An old Brain** that still holds the French guide exactly as it was written gets the new one in its place, once. If a
+  note was edited, moved, pinned, put in the trash or deleted, or if an item links to it, nothing is touched.
+- **`ARCHIVIST_SEED=none`**: a new Brain starts with its Inbox and no guide, for good.
+- **Tried**: a Brain of 1,861 imported items made by the engine of before, opened by this one: every other row the same.
+- **Tests**: 514, 1 skipped (505 before): all pass on Python 3.12 and 3.13. The change is also alone on a branch cut from
+  e6e6541, `fix/first-run-guide-in-english`: 495 there (486 before), all pass on 3.13; on 3.12 two failed in a first
+  full run and none in a second. One of the two waits by the wall clock and fails the same without the change when the
+  clock jumps (shown by moving it); the other, of the panel, passed when repeated, cause not proven.
 
 ## Loop 012 (2026-12-23): a Brain that holds an imported pack can be exported
 

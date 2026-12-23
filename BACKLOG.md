@@ -113,6 +113,8 @@ the costs Loop 007 and the conversation with the archivist Loop 008 (done; the r
 - `pydantic` is imported directly and declared only through fastapi; dead names left by the
   split; two unclosed-database warnings on Python 3.13.
 - The stdio relay always calls 127.0.0.1.
+- Tests that wait or measure by the wall clock (`time.time()`) fail when it jumps; `time.monotonic()` would not:
+  the filing in the background in `test_mcp_server.py` is one.
 - An undo finds the links to take away by their date: when the clock steps back, it can take away an older link of the
   archivist. Seen in a test, 2 times in 20, on a machine whose clock jumps by 73 seconds.
 - A pack: an item whose twin is in the trash counts as already there and is not taken; the fields of a typed item

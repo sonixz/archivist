@@ -1,0 +1,92 @@
+{
+ "schemaVersion": "loop0.report/1",
+ "projectId": "archivist",
+ "loopId": "loop-013",
+ "summary": "A new Brain opens on three short notes in English that describe this engine, in place of five in French that described the desktop app. A Brain that still holds the French guide untouched gets the new one in its place, once, and nothing else of it moves. ARCHIVIST_SEED=none starts a Brain without a guide. The change is on the working branch and alone on a branch cut from e6e6541, pushed. 514 tests pass on the working branch on Python 3.12 and 3.13; on the other branch 495 pass on 3.13, and on 3.12 in a second full run after two failures in the first.",
+ "delivered": [
+  "The guide in English, each sentence checked against the code.",
+  "replace_french_guide: at a start, once, recorded by the setting guide_replaced_at; no migration.",
+  "ARCHIVIST_SEED=none.",
+  "9 new tests.",
+  "The branch fix/first-run-guide-in-english (2da318b), one commit cut from e6e6541."
+ ],
+ "changedFiles": [
+  ".env.example",
+  "BACKLOG.md",
+  "README.md",
+  "STATUS.md",
+  "archivist/assistant/conversation.py",
+  "archivist/brain/seed.py",
+  "devlog/index.html",
+  "devlog/loop-013.html",
+  "docs/configuration.md",
+  "loops/013-mission.md",
+  "loops/013-report.json",
+  "tests/python/test_archivist.py",
+  "tests/python/test_seed.py"
+ ],
+ "decisions": [
+  "Said by the owner (2026-12-23, relayed): the guide is reviewed, in English; its text is delegated to the session that asked for it.",
+  "Three sentences of the text corrected because they were not true of this engine; accepted by that session (2026-12-23) before the push.",
+  "Proposed, built and accepted by that session: an old guide that was pinned, moved, put in the trash or is linked from an item is left alone; with ARCHIVIST_SEED=none no guide is written over an old one."
+ ],
+ "tests": [
+  {
+   "command": "tests.python.test_seed on both branches",
+   "result": "passed",
+   "notes": "9 tests, inside the full runs too."
+  },
+  {
+   "command": "The whole suite on the working branch, Python 3.13 and 3.12",
+   "result": "passed",
+   "notes": "514 tests, 1 skipped, on each."
+  },
+  {
+   "command": "The whole suite on fix/first-run-guide-in-english, Python 3.13",
+   "result": "passed",
+   "notes": "495 tests, 1 skipped."
+  },
+  {
+   "command": "The whole suite on fix/first-run-guide-in-english, Python 3.12, first run",
+   "result": "failed",
+   "notes": "test_mcp_server.ProposalTests (approve all) and test_panel.WholePathTests. The first waits by the wall clock: repeated, 3 of 4 with the change, 4 of 4 and then 23 of 24 without it, and 3 failures of 3 without it when the clock is moved by 73 s on purpose. The second passed 4 of 4 with and without the change; cause not proven."
+  },
+  {
+   "command": "The whole suite on fix/first-run-guide-in-english, Python 3.12, second run",
+   "result": "passed",
+   "notes": "495 tests, 1 skipped."
+  },
+  {
+   "command": "A Brain of 1,861 imported items made by a started engine at e6e6541, opened twice by a started engine with the change",
+   "result": "passed",
+   "notes": "The guide replaced once; notes, places, links, themes and layer identical; the count of items still 1,861. Without a model, so without vectors; a unit test covers the vectors."
+  },
+  {
+   "command": "tools/check_public.py, test_public",
+   "result": "passed",
+   "notes": "On the final files."
+  },
+  {
+   "command": "The owner's own Brain",
+   "result": "not_run",
+   "notes": "Not available here."
+  }
+ ],
+ "blockers": [],
+ "remainingWork": [
+  "Tests that wait by the wall clock.",
+  "The fields of typed items do not travel in a pack.",
+  "An undo and the limit of proposals that do not depend on the wall clock."
+ ],
+ "recommendedNextSteps": [
+  "Make the tests and the undo independent of the wall clock."
+ ],
+ "reportedAt": "2026-12-23",
+ "submittedBy": "Claude Code (Claude Opus 5.6)",
+ "cost": {
+  "durationSeconds": null,
+  "inputTokens": null,
+  "outputTokens": null,
+  "usd": null
+ }
+}
