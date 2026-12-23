@@ -229,6 +229,117 @@ class SameItemTwiceTests(unittest.TestCase):
             engine.stop()
 
 
+class LayerExportTests(unittest.TestCase):
+    """What came in as a layer leaves in an export like the rest."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.a, self.b, self.c = (self.root / f"{n}.sqlite3" for n in "abc")
+        for db in (self.a, self.b, self.c):
+            make_brain(db)
+        with database.session(self.a) as conn:
+            garden = brain.create_space(conn, "Garden", "area")["id"]
+            beds = brain.create_space(conn, "Raised beds", "project")["id"]
+            conn.execute("UPDATE spaces SET area_id = ? WHERE id = ?", (garden, beds))
+            brain.create_note(conn, "Compost", "Leaves and peelings #soil", garden)
+            brain.create_note(conn, "Planks", "Larch. See [[Compost]]", beds)
+            nid = brain.create_note(conn, "Loose", "No place yet")["id"]
+            archivist.save_meta(conn, nid, summary="Unfiled.")
+            conn.execute("INSERT INTO sources (id, kind, uri, title, content_hash, status, note_id, created_at, updated_at)"
+                         " VALUES ('src', 'file', 'loose.txt', 'loose.txt', 'some-text', 'ready', ?, '2026-01-01', '2026-01-01')",
+                         (nid,))
+            rows = [dict(r) for r in meaning.pending_notes(conn, "fake-embed")]
+            meaning.store_notes(conn, "fake-embed", rows,
+                                FakeChat().embed("fake-embed", [r["title"] + " " + r["body"] for r in rows]), None)
+        self.first = Path(packs.export(self.a, {"all": True}, self.root / "out", "First")["path"])
+
+    def there_and_back(self, selection: dict, titles: set[str]) -> dict:
+        """Exports from b, checks the file, imports it into c: the items of c that came with it."""
+        out = packs.export(self.b, selection, self.root / "out", "Second")
+        self.assertEqual(out["manifest"]["counts"]["items"], len(titles))
+        with zipfile.ZipFile(out["path"]) as z:
+            data = self.root / "peek.sqlite3"
+            data.write_bytes(z.read("data.sqlite"))
+        conn = database.connect(data)
+        try:
+            self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+            for table in ("notes", "spaces"):
+                self.assertEqual(conn.execute(f"SELECT COUNT(*) FROM {table} WHERE layer_id IS NOT NULL").fetchone()[0], 0)
+        finally:
+            conn.close()
+        res = packs.import_pack(self.c, Path(out["path"]))
+        with database.session(self.c) as conn:
+            got = [r[0] for r in conn.execute("SELECT title FROM notes WHERE layer_id = ?", (res["layer_id"],))]
+        self.assertEqual(sorted(got), sorted(titles))
+        return res["counts"]
+
+    def test_a_brain_that_holds_a_layer_is_exported_whole(self):
+        layer = packs.import_pack(self.b, self.first)["layer_id"]
+        with database.session(self.b) as conn:
+            brain.create_note(conn, "Mine", "Written here")
+        before = rows_of(self.b)
+        counts = self.there_and_back({"all": True}, {"Compost", "Planks", "Loose", "Mine"})
+        self.assertEqual((counts["items"], counts["duplicates"], counts["links"], counts["vectors_copied"]), (4, 0, 1, 3))
+        with database.session(self.c) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0], 1)
+            area = conn.execute("SELECT a.name FROM spaces p JOIN spaces a ON a.id = p.area_id WHERE p.name = 'Raised beds'")
+            self.assertEqual(area.fetchone()[0], "Garden")
+        self.assertEqual(rows_of(self.b), before, "the Brain exported keeps its layer")
+        with database.session(self.b) as conn:
+            self.assertEqual([x["id"] for x in packs.layers(conn)], [layer])
+
+    def test_one_place_of_the_layer(self):
+        packs.import_pack(self.b, self.first)
+        with database.session(self.b) as conn:
+            sid = conn.execute("SELECT id FROM spaces WHERE name = 'Raised beds'").fetchone()[0]
+        self.there_and_back({"space_id": sid}, {"Planks"})
+
+    def test_one_item_of_the_layer(self):
+        packs.import_pack(self.b, self.first)
+        with database.session(self.b) as conn:
+            nid = conn.execute("SELECT id FROM notes WHERE title = 'Compost'").fetchone()[0]
+        self.there_and_back({"note_ids": [nid]}, {"Compost"})
+
+    def test_an_item_of_the_layer_moved_into_a_place_of_ones_own(self):
+        packs.import_pack(self.b, self.first)
+        with database.session(self.b) as conn:
+            own = brain.create_space(conn, "Own", "resource")["id"]
+            conn.execute("UPDATE notes SET space_id = ? WHERE title = 'Loose'", (own,))
+        self.there_and_back({"space_id": own}, {"Loose"})
+
+    def test_a_layer_made_from_a_folder(self):
+        from archivist.sources import folder_import
+        folder = self.root / "notes" / "Trips"
+        folder.mkdir(parents=True)
+        (folder / "Lisbon.md").write_text("Tram 28", encoding="utf-8")
+        (folder / "Porto.md").write_text("After [[Lisbon]]", encoding="utf-8")
+        with database.session(self.b) as conn:
+            folder_import.run(conn, str(self.root / "notes"))
+        self.there_and_back({"all": True}, {"Lisbon", "Porto"})
+
+    def test_a_pack_refers_to_no_table_it_leaves_empty(self):
+        """A column added later to an item or a place, that refers to a table a pack does not hold, breaks the export."""
+        filled = ("spaces", "notes", "links", "tags", "note_tags", "item_meta", "note_embeddings", "note_related",
+                  "sources", "source_chunks", "source_images")
+        with database.session(self.b) as conn:
+            outside = {(t, r["from"]) for t in filled for r in conn.execute(f"PRAGMA foreign_key_list({t})")
+                       if r["table"] not in filled}
+        self.assertEqual({t for t, _ in outside}, {"notes", "spaces"})
+        self.assertEqual({c for _, c in outside}, set(packs.NOT_COPIED))
+
+    def test_over_http_on_a_started_engine(self):
+        engine = Engine(self.root / "home").start()
+        try:
+            engine.owner("POST", "/packs/import", {"path": str(self.first)})
+            out = engine.owner("POST", "/packs/export", {"selection": {"all": True}, "title": "Everything"})
+            self.assertEqual(out["manifest"]["counts"]["items"], 3)
+        finally:
+            engine.stop()
+        self.assertEqual(packs.import_pack(self.c, Path(out["path"]))["counts"]["items"], 3)
+
+
 class OriginalsInPacksTests(unittest.TestCase):
     def test_originals_travel_in_the_pack_and_are_verified(self):
         from archivist.sources import core as sources, originals
