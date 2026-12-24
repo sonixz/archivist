@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop 014 · A token that can only make accesses · Archivist</title>
+<style>
+  :root { --bg: #fbfaf7; --ink: #1d1c1a; --soft: #5f5b54; --line: #dedad2; --card: #ffffff; --accent: #2f5d50; --code: #f1eee8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --ink: #ece9e3; --soft: #a8a297; --line: #35322d; --card: #1f1e1b; --accent: #8fc7b3; --code: #262420; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; }
+  .meta, .note { color: var(--soft); font-size: 0.92rem; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--soft); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 0.82rem/1.5 ui-monospace, Consolas, monospace; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<p class="meta"><a href="index.html">Devlog</a> · Loop 014 · 2026-12-24</p>
+<h1>A token that can only make accesses</h1>
+<p class="meta">An issuer: what the owner hands to a program that starts agents, in place of the owner token.</p>
+
+<h2>What started it</h2>
+<p>The owner asked that each agent have an access to the memory of its own, made by the program that starts the
+agents. Until now only the owner token could make an access, and that token opens everything: every item, every
+access, the backups. A program holding it, on a machine where its agents are the same user, is a program whose agents
+can read it.</p>
+
+<h2>What changed</h2>
+<ul>
+<li><b>An issuer</b> is a token (<code>sbiss_…</code>) that opens two routes and no other: <code>POST /mcp/clients</code>
+to make an access, <code>DELETE /mcp/clients/{id}</code> to revoke one it made. They are the two requests such a
+program already sends, so it changes nothing but the token it is given.</li>
+<li><b>Its bounds are the owner's</b>, fixed when it is made and never changed: the widest level of an access it may
+make, whether those accesses are trusted, and how many may be live at once (20 unless he says otherwise).</li>
+<li><b>The owner</b> makes one with <code>archivist issuers add PROJECT NAME</code> or <code>POST /mcp/issuers</code>,
+sees what each made and what it was refused, and revokes it; its live accesses go with it unless he keeps them. The
+list of users says who made each access.</li>
+</ul>
+
+<div class="wrap"><table>
+<tr><th>An issuer asks</th><th>It gets</th></tr>
+<tr><td>an access at a level within its own</td><td>the access and its token, with the issuer's trust</td></tr>
+<tr><td>a wider level</td><td>403, with the level it goes up to; nothing is narrowed in silence</td></tr>
+<tr><td>one more than its limit</td><td>429, until it revokes one</td></tr>
+<tr><td>to revoke an access it made</td><td>done</td></tr>
+<tr><td>to revoke any other</td><td>404, the same whether an access has this id or not</td></tr>
+<tr><td>anything else: an item, a search, a list, a setting, a backup, <code>/mcp</code></td><td>what a stranger gets</td></tr>
+</table></div>
+
+<h2>How « anything else » is checked</h2>
+<p>One test takes the list of routes from the application itself (more than ninety) and sends each one twice to a
+started engine: once without a token, once with an issuer's. The two answers must be the same on every route but the
+two. A route added later is covered without a line in that test. To see that it bites, one more route was opened to an
+issuer on purpose: the test failed on it, and the change was put back.</p>
+
+<h2>A run: a program as it is, with an issuer in place of the owner token</h2>
+<p>A Brain filled by the engine of before (14 items, 4 accesses, a pack) was opened by this one. The program is one that
+gives each of its sessions an access; its file was used unchanged, pointed at a file holding the issuer's token.</p>
+<pre>the Brain of before    20 migrations
+this engine            22 migrations · 3 tables added, no table of before altered
+the owner              POST /mcp/issuers  propose_items, at most 2 live          200
+the program            POST /mcp/clients  (the issuer's token)                   200
+                         the access: propose_items, not trusted, « made by bench launcher » in the owner's list
+its agent              overview                                                  200
+                       propose_item                                              pending: waits for the owner
+a second session       POST /mcp/clients                                         200
+a third                POST /mcp/clients                                         429
+a wider level          POST /mcp/clients  propose_changes                        403
+the program            DELETE /mcp/clients/&lt;id&gt;                                  200 · the agent's token: 401
+the issuer's token     GET /mcp/clients, /brain/notes, /brain/search, /mcp/issuers
+                       PUT /mcp/calls/keep · POST /data/backups · POST /mcp      401, each
+the owner's list       made 2 · live 1 · refused 2 · the last refusal, in words
+the engine of before   opens the same folder again · the second session still answers
+                       the issuer's token                                        401
+this engine again      the issuer as it was: made 2, refused 2 · revoked         its token: 401</pre>
+<p class="note">No token is in the engine's log, in the lists, or in any file of the data folder: the tokens of the
+accesses an issuer makes are in the answer only.</p>
+
+<h2>Tests</h2>
+<p>536 tests, 1 skipped (514 before). All pass on Python 3.13 in a whole run. On 3.12 one failed in the whole run: a test of the panel that waits six seconds for a busy Brain to show. Repeated alone it passed 4 of 4; it is of the family already listed as failing now and then on the machine that builds, and its cause is not proven. A first whole run on 3.13 failed on one recorded value, the list of migrations a Brain of before receives, corrected since.</p>
+
+<h2>What is the owner's to decide</h2>
+<ul>
+<li><b>The word.</b> « Issuer » in the API and the commands is a proposal.</li>
+<li><b>The limit.</b> Accesses are counted and capped at 20 live per issuer by default; he may want another number, or none.</li>
+<li><b>Revoking.</b> Revoking an issuer revokes its live accesses unless he asks to keep them; he may want the other default.</li>
+</ul>
+
+<h2>What is not done</h2>
+<ul>
+<li>An issuer in the panel: the commands and the API only.</li>
+<li>An issuer cannot list the accesses it made; the program keeps their ids.</li>
+<li>Tokens that expire and salted hashes: the hardening loop, for every kind of token.</li>
+<li>Making and revoking an access is not a line of the journal of calls: the issuer's row counts them.</li>
+</ul>
+</main>
+</body>
+</html>

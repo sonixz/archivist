@@ -56,6 +56,11 @@ the costs Loop 007 and the conversation with the archivist Loop 008 (done; the r
 - The journal of calls: pages, filters and figures in the panel (it shows the latest fifty), a plain command
   (`archivist calls`), the number of days kept set from the panel; a ceiling on its rows, for an agent that loops.
 - `--new-port` in the panel.
+- Issuers (Loop 014): in the panel; the three choices proposed to the owner (the word, the limit of live accesses,
+  what revoking one does to its accesses); whether an issuer may list the accesses it made; making and revoking an
+  access as lines of the journal of calls; their tokens with the hardening of every token (expiry, salt).
+- A version that changes with the engine: `GET /health` answers 0.1.0 for every commit since the first pre-release,
+  so a program cannot tell which engine it talks to *(the owner decides when a version is cut)*.
 - Deleting a project's data from the manager, with a confirmation that names the folder
   (today « remove » only takes it off the list).
 - Refresh without `/health` writing to the database; several busy Brains slow a refresh.

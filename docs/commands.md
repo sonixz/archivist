@@ -12,6 +12,8 @@ archivist                         the control panel (needs a terminal of 80 x 24
 archivist status                  the environment in short and every Brain
 archivist projects list | create NAME | adopt [NAME] | start NAME | stop NAME | remove NAME
 archivist users list PROJECT | add PROJECT NAME | set PROJECT USER | revoke PROJECT USER
+archivist issuers list PROJECT | add PROJECT NAME | revoke PROJECT ISSUER
+                                  a token for a program that starts agents: it can only make users, and revoke its own
 archivist proposals list PROJECT | approve PROJECT ID | reject PROJECT ID
 archivist key status PROJECT | set PROJECT | test PROJECT | remove PROJECT | model PROJECT [NAME]
 archivist places PROJECT          the places of a Brain by kind
@@ -83,7 +85,23 @@ A user is an MCP client: one agent, one token, one level.
 | `users set PROJECT USER` | changes a user's level or whether it is trusted | `--level …`; `--trusted`; `--untrusted` |
 | `users revoke PROJECT USER` | revokes a user: its token is refused at once; this cannot be undone | |
 
-`USER` is the user's name or id. The levels are described in [mcp.md](mcp.md).
+`USER` is the user's name or id. The levels are described in [mcp.md](mcp.md). `users list --json` says for each
+user which issuer made it (`issuer`; null: the owner).
+
+## issuers
+
+An issuer is a token for a program that starts agents: with it the program makes a user for each agent and revokes
+the users it made, and can do nothing else. It reads no item and lists no user. Its bounds are fixed when it is
+made; to change them, make another issuer and revoke this one.
+
+| Command | What it does | Options |
+|---|---|---|
+| `issuers list PROJECT` | the issuers of a Brain: the level they go up to, trusted or not, the users each has live, its limit, how many it made, how many of its requests were refused, last used | |
+| `issuers add PROJECT NAME` | creates an issuer; prints its token once, with the two requests a program sends | `--level`: the widest level of a user it may make (`propose_items` by default); `--trusted`: the proposals of the users it makes are filed without waiting for approval; `--limit N`: how many of its users may be live at once (20 by default, at most 500) |
+| `issuers revoke PROJECT ISSUER` | revokes an issuer: its token is refused at once, and the users it made are revoked with it; this cannot be undone | `--keep-users`: the users it made stay as they are |
+
+`ISSUER` is the issuer's name or id. What a program sends, and what it gets, is in
+[engine-api.md](engine-api.md#issuers).
 
 ## proposals
 

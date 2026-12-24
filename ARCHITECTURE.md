@@ -10,6 +10,7 @@ each part is in [docs/extraction-inventory.md](docs/extraction-inventory.md).
 flowchart LR
   owner["Owner, in a terminal"]
   agent["Agent with an MCP client"]
+  launcher["Program that starts agents (optional)"]
   relay["stdio relay"]
   subgraph machine["One machine, loopback only"]
     manager["Manager: panel and plain commands"]
@@ -20,18 +21,25 @@ flowchart LR
   owner --> manager
   manager -- "management API, owner token" --> engine
   agent -- "POST /mcp, client token" --> engine
+  launcher -- "make a client, revoke its own: issuer token" --> engine
+  launcher -. "hands each agent its client token" .-> agent
   agent -. "a client that only starts a command" .-> relay
   relay -- "POST /mcp" --> engine
   engine --> folder
   engine -- "HTTPS, the owner's key" --> model
 ```
 
-*Scope: who talks to the engine and what it talks to. Last reviewed: 2026-11-30.*
+*Scope: who talks to the engine and what it talks to. Last reviewed: 2026-12-24.*
 
 Everything inside the box runs on one machine and listens on a loopback address only: that box is
-the trust boundary today. Two kinds of callers reach an engine, with two kinds of tokens: the
+the trust boundary today. Three kinds of callers reach an engine, with three kinds of tokens: the
 manager, which holds the owner token of each engine it started and opens the management routes
-with it, and each agent, whose token carries a level. The owner can still call the management API
+with it; each agent, whose token carries a level; and, since Loop 014, a program that starts
+agents, to which the owner gave an issuer: a token that opens two routes only, to make a client
+for an agent and to revoke a client it made, up to a level, a trust and a number the owner fixed
+(`archivist/mcp/issuers.py`, two tables of migration 0022). The program is drawn outside the box
+because it is not part of this repository; it runs on the same machine, since an issuer is
+refused from any other address. The owner can still call the management API
 directly (`archivist serve`, then curl). The only
 call that leaves the machine goes to the model provider, with the owner's key, to file an item or
 compute a vector; without a key the engine makes no outside call. Left out: the fetch of a web
@@ -232,6 +240,8 @@ Kept as found, and listed so that nobody is surprised:
   (import, backup settings, packs) and routes that destroy (restore, start fresh).
 - Client tokens are unsalted SHA-256 hashes without expiry; a copy in clear sits in the data
   folder for the relay, readable by the user only.
+- An issuer's token is kept the same way (a hash, no expiry) and is a bearer token: whoever reads
+  it makes clients within its bounds until the owner revokes it.
 - `GET /health` answers without a token and writes the service status to the database; the panel
   calls it every two seconds for each running Brain.
 - The owner token of an engine started by the manager is in that process's environment, which the

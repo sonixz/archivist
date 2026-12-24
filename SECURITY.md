@@ -29,6 +29,10 @@ exposure.
   folder for the relay, readable by the user only.
 - **A trusted client needs no approval:** its proposals are filed at once. Trust is a flag the
   owner sets per client.
+- **An issuer's token** is a bearer token like the others, an unsalted SHA-256 hash without
+  expiry: whoever reads it can make clients up to its level and its limit until the owner revokes
+  it. It reads nothing by itself, but a client it makes reads the Brain. A trusted issuer makes
+  trusted clients.
 - **`GET /health` answers without a token** and writes the service status to the database; the
   panel calls it every two seconds for each running Brain.
 - **The owner token of an engine started by the manager is in that process's environment**,

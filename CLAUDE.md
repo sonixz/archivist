@@ -52,6 +52,11 @@ There is no formatter and no type checker yet: the code came over as it was.
   is answered with). Tests use made-up keys and the stub provider (`tools/stub_provider.py`,
   `tools/engine_stub_provider.py`, `tests/python/manager_support.py: StubKeyCase`), never the real provider, and
   search screens, outputs and files for the keys.
+- **An issuer's token opens two routes.** `POST /mcp/clients` and `DELETE /mcp/clients/{id}` take the owner or
+  an issuer (`archivist/api/mcp_routes.py: maker`); every other route takes the owner only, and `/mcp` a client
+  only. `tests/python/test_mcp_issuers.py` walks every route of the application with an issuer's token: a new
+  route is covered without a line there, and must not be given to `maker` without the owner's word. An issuer's
+  bounds never change after it is made; its token and the tokens of the clients it makes are written nowhere.
 - **The Library reads.** `Manager.places`, `items`, `item`, `search` and the routes behind them only read; a
   test checks it. Changing an item from the panel is the archivist's door, not a new route.
 - **Capture is the owner's act, through the archivist.** `Manager.capture_note`, `capture_file`, `capture_url` and

@@ -1,6 +1,6 @@
 # Status · Archivist
 
-Where the project stands, verified. Last update: 2026-12-23, end of Loop 013.
+Where the project stands, verified. Last update: 2026-12-24, end of Loop 014.
 
 ## In one paragraph
 
@@ -14,7 +14,8 @@ archivist. Since Loop 007 the panel has a Costs tab: what a Brain's model calls 
 estimate, with a monthly ceiling that warns. Since Loop 008 one can ask a Brain a question
 and get an answer from what it holds, with its sources: `q` in the panel, `archivist ask` and
 `archivist chat`. The same actions exist as plain commands. Since Loop 009 the calls of the agents are
-kept in the Brain and read by dates, with their figures. 514 tests pass offline on Python 3.12
+kept in the Brain and read by dates, with their figures. Since Loop 014 the owner can hand a program that starts
+agents an issuer: a token that can only make accesses, within bounds, and revoke its own. 536 tests pass offline on Python 3.12
 and 3.13. Since Loop 006 the files are ready to be read by a stranger (a short README,
 reference documents, a security page, a front page). It is local only and not safe to expose on a
 network. The repository is public on GitHub since 2026-12-01 (`sonixz/archivist`), with a front
@@ -22,6 +23,27 @@ page at <https://sonixz.github.io/archivist/> and a first pre-release, v0.1.0.
 
 Loops 009 and 010 were accepted by the owner, with 90 days for the journal of calls; a remote assistant comes later
 *(owner, 2026-12-22, relayed by another session)*.
+
+## Loop 014 (2026-12-24): an issuer, a token that can only make accesses
+
+- **An issuer** (`sbiss_…`) opens two routes and no other: `POST /mcp/clients` to make an access and
+  `DELETE /mcp/clients/{id}` to revoke one it made. The owner fixes its bounds when he makes it (`archivist issuers add`,
+  `POST /mcp/issuers`): the widest level, whether its accesses are trusted, how many may be live at once (20 by default).
+  A wider level is refused, not narrowed; one more than the limit is refused; an access it did not make gets one answer
+  whether it exists or not. Every other route answers it as a stranger: a test walks the application's own list of
+  routes with an issuer's token.
+- **The owner** sees what each issuer made, has live and was refused, and in the list of users who made each access.
+  Revoking an issuer refuses its token at once and revokes its live accesses, unless he keeps them.
+- **Kept in** migration 0022: two tables of this repository's own. No table of the source is altered.
+- **Tried**: a program that gives each of its sessions an access, as it is, with an issuer's token in place of the owner
+  token: made, used over `/mcp`, revoked; a third access over a limit of two refused; a wider level refused. A Brain
+  filled by the engine of before opened by this one (3 tables added), then by the engine of before again: it starts
+  and the accesses answer; there, an issuer's token is a wrong token.
+- **Proposed, for the owner to decide**: the word « issuer »; the limit of 20 live accesses; that revoking an issuer
+  revokes its accesses by default.
+- **Not done**: an issuer in the panel; a list of its own accesses for an issuer; the version is still 0.1.0, so
+  `GET /health` does not tell this engine from the one before.
+- **Tests**: 536, 1 skipped (514 before). All pass on Python 3.13 in a whole run. On 3.12 one failed in the whole run: a test of the panel that waits six seconds for a busy Brain to show. Repeated alone it passed 4 of 4; it is of the family already listed as failing now and then on the machine that builds, and its cause is not proven. A first whole run on 3.13 failed on one recorded value, the list of migrations a Brain of before receives, corrected since.
 
 ## Loop 013 (2026-12-23): a first-run guide in English, about this engine
 

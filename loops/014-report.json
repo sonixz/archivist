@@ -1,0 +1,142 @@
+{
+ "schemaVersion": "loop0.report/1",
+ "projectId": "archivist",
+ "loopId": "loop-014",
+ "summary": "The owner of a Brain can hand a program that starts agents an issuer: a token that makes an access for each agent and revokes the accesses it made, on the two routes that exist for that, within a level, a trust and a number of live accesses the owner fixed. Every other route of the engine answers it as it answers a stranger; a test walks the application's own list of routes to show it. A program that gives each of its sessions an access was run as it is, with an issuer's token in place of the owner token: nothing in it had to change. The word, the limit and what revoking an issuer does to its accesses are proposals: the owner decides. The panel has no issuer yet. 536 tests, 1 skipped (514 before): all pass on Python 3.13 in a whole run; on 3.12 one test of the panel failed in the whole run and passed 4 of 4 when repeated alone, cause not proven.",
+ "delivered": [
+  "An issuer (token sbiss_…): POST /mcp/clients and DELETE /mcp/clients/{id} accept it; no other route does, /mcp included; refused from an address that is not local.",
+  "Bounds fixed at its creation: the widest level of an access (a wider one is refused with 403, not narrowed; an unknown one with 422), the trust every access it makes takes (a trust asked in the request is not read), the number of accesses live at once (20 by default, 1 to 500; one more gets 429). The limit is counted in the statement that makes the access: twelve requests at once never pass it.",
+  "An issuer revokes an access it made; any other id gets 404 with one sentence, whether an access has this id or not.",
+  "Owner routes: GET /mcp/issuers (bounds, made, live, refused, last refusal, last used; never a token), POST /mcp/issuers (the token in the answer, once), DELETE /mcp/issuers/{id}?accesses=revoke|keep. GET /mcp/clients says which issuer made each access.",
+  "Commands: archivist issuers list, add (the token printed once, with the two requests a program sends), revoke (--keep-users). archivist users list --json says who made each user.",
+  "Migration 0022: mcp_issuers and mcp_issued, two tables of this repository's own. mcp_clients, a table of the source, is not altered.",
+  "With the owner token the two shared routes answer as before, and an owner token that begins like an issuer's is still the owner's.",
+  "The token of an issuer, and the tokens of the accesses it makes, are in the answer of their creation only: no file of the data folder, no list, no log holds them (the hashes are kept).",
+  "Documents: docs/engine-api.md (who may call what, the routes, a section Issuers), docs/commands.md, SECURITY.md, ARCHITECTURE.md (the context diagram and its text, reviewed 2026-12-24), CLAUDE.md (a rule for the next agent), STATUS.md, BACKLOG.md, README.md (the count), the devlog."
+ ],
+ "changedFiles": [
+  "archivist/database/migrations/0022_mcp_issuers.sql",
+  "archivist/mcp/issuers.py",
+  "archivist/api/mcp_routes.py",
+  "archivist/manager/client.py",
+  "archivist/manager/core.py",
+  "archivist/manager/cli.py",
+  "tests/python/test_mcp_issuers.py",
+  "tests/python/test_manager_cli_issuers.py",
+  "tests/python/test_migrations.py",
+  "tests/python/test_package_install.py",
+  "tests/python/test_mcp_calls.py",
+  "docs/engine-api.md",
+  "docs/commands.md",
+  "SECURITY.md",
+  "ARCHITECTURE.md",
+  "CLAUDE.md",
+  "STATUS.md",
+  "BACKLOG.md",
+  "README.md",
+  "devlog/loop-014.html",
+  "devlog/index.html",
+  "loops/014-mission.md",
+  "loops/014-report.json"
+ ],
+ "decisions": [
+  "PROPOSED, the owner decides: the word « issuer » in the API (/mcp/issuers) and the commands (archivist issuers), and the prefix sbiss_ of its token.",
+  "PROPOSED, the owner decides: accesses are counted and capped, 20 live at once per issuer unless he gives another number (1 to 500).",
+  "PROPOSED, the owner decides: revoking an issuer revokes its live accesses, unless he asks to keep them (accesses=keep, --keep-users).",
+  "The same two routes, not new ones: a program that already sends POST /mcp/clients and DELETE /mcp/clients/{id} changes only the token it is given.",
+  "A level asked narrower than the issuer's is given as asked; with no level, read, as with the owner token. An unknown level is refused for an issuer, where the owner token still gets a read access (kept as it was).",
+  "An access an issuer made has no token file in the data folder and its answer has no token_file: the file exists for the stdio relay of an access the owner makes, and a second copy of a secret was not needed here.",
+  "A revoked or unknown issuer token gets the owner routes' own 401, with their sentence: nothing tells a stranger that a token was once an issuer's.",
+  "A refusal is counted on the issuer's row with its last sentence, so the owner sees a program that asks for more than it was given. Making and revoking an access are not lines of the journal of calls.",
+  "Two new tables instead of a column on mcp_clients: the engine of before and the source open a Brain that holds tables they do not know (tried here with 0021 and 0022).",
+  "The version stays 0.1.0: no rule of this repository changes it in a loop. GET /health therefore does not tell this engine from the one before; noted in the backlog for the owner.",
+  "Three recorded values changed because a migration was added, which is what they record: the checksum list and the schema version (test_migrations, test_package_install), and the list of migrations a Brain of before receives (test_mcp_calls). No assertion was removed."
+ ],
+ "tests": [
+  {
+   "command": "uv run python -m unittest tests.python.test_mcp_issuers tests.python.test_manager_cli_issuers",
+   "result": "passed",
+   "notes": "22 tests: 10 on the functions, 9 against a started engine, 1 with an owner token shaped like an issuer's, 1 in process for a peer that is not local, 1 for the commands."
+  },
+  {
+   "command": "The walk of every route with an issuer's token, with one more route opened to an issuer on purpose",
+   "result": "passed",
+   "notes": "The test failed on that route (200 instead of 401), as it must; the change was put back."
+  },
+  {
+   "command": "uv run python -m unittest discover -s tests/python -t . (Python 3.13, first run)",
+   "result": "failed",
+   "notes": "536 run: 534 passed, 1 skipped, 1 failed: test_mcp_calls.OlderBrainTests expected the list of migrations a Brain of before receives to be 0021 alone; it now holds 0022 too. The recorded list was corrected and the file run again: 12 passed."
+  },
+  {
+   "command": "The whole suite, Python 3.12",
+   "result": "failed",
+   "notes": "536 run: 534 passed, 1 skipped, 1 failed: test_panel.BusyTests (the panel must show a busy Brain within 6 seconds). Repeated alone on 3.12: 4 passed of 4. It passed in both whole runs on 3.13. Of the family already listed as failing now and then on the machine that builds; the cause is not proven. This loop does not touch the panel."
+  },
+  {
+   "command": "The whole suite, Python 3.13, second run",
+   "result": "passed",
+   "notes": "536 run: 535 passed, 1 skipped, in 1,057 s."
+  },
+  {
+   "command": "uv run ruff check archivist tests tools quality",
+   "result": "passed",
+   "notes": "All checks passed."
+  },
+  {
+   "command": "uv run python tools/check_public.py",
+   "result": "passed",
+   "notes": "Nothing found in the tracked files, with the files of this loop added; also run by the suite (test_public)."
+  },
+  {
+   "command": "Real use: an engine of this loop started from its own export with an empty environment and the stand-in model, on a copy of a Brain filled by the engine of before; a program that gives each of its sessions an access, unchanged, given a file with the issuer's token in place of the owner's",
+   "result": "passed",
+   "notes": "Migrations 20 to 22; 34 of 41 tables the same rows, 3 added; an access made (propose_items, not trusted, the owner's list says which issuer), used over /mcp (overview 200, a proposal that waits), a second made, a third refused 429 at a limit of 2, a wider level refused 403, the first revoked (200, then 401 on /mcp); seven other routes 401 with the issuer's token; no token in the output or the engine's log."
+  },
+  {
+   "command": "The way back: the engine of before (the three fixes on top of the first pre-release) on the folder that now holds migrations 0021 and 0022",
+   "result": "passed",
+   "notes": "It starts in 0.65 s and answers; the access an issuer made still answers and the owner revokes it; the issuer's token is a wrong token there (401). Opened again by this engine: the issuer as it was (made 2, refused 2)."
+  },
+  {
+   "command": "archivist issuers add, with the token and the addresses as they are printed",
+   "result": "passed",
+   "notes": "In test_manager_cli_issuers: the command run as its own process, the printed token sent to the printed address."
+  },
+  {
+   "command": "An issuer in the panel",
+   "result": "not_run",
+   "notes": "Not built in this loop."
+  },
+  {
+   "command": "The owner's own Brain",
+   "result": "not_run",
+   "notes": "Not available here."
+  }
+ ],
+ "blockers": [],
+ "remainingWork": [
+  "An issuer in the panel.",
+  "The owner's choices: the word, the limit of live accesses, what revoking an issuer does to its accesses.",
+  "An issuer cannot list the accesses it made; making and revoking an access are not lines of the journal of calls.",
+  "Tokens that expire and salted hashes, for every kind of token: the hardening loop.",
+  "GET /health answers the same version for every commit since the first pre-release.",
+  "The export of the owner's own Brain was not tried.",
+  "Tests that fail now and then on the machine that builds: panel, restart, filing, undo; the cause is not proven.",
+  "The fields of typed items do not travel in a pack.",
+  "An undo and the limit of proposals that do not depend on the wall clock."
+ ],
+ "recommendedNextSteps": [
+  "The owner reads the three proposals and says the word he wants before the panel shows it.",
+  "Publish the branch when the owner says so: a program outside this repository can then be given an issuer in place of the owner token.",
+  "The journal of calls in the panel and as a plain command, already in the backlog."
+ ],
+ "reportedAt": "2026-12-24",
+ "submittedBy": "Claude Code (Claude Fable 5.2)",
+ "cost": {
+  "durationSeconds": null,
+  "inputTokens": null,
+  "outputTokens": null,
+  "usd": null
+ }
+}

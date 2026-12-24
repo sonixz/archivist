@@ -52,9 +52,10 @@ The last one revokes the client: its token is refused at once.
 |---|---|---|
 | anyone on this computer | none | `GET /health` |
 | an MCP client | `Authorization: Bearer <client token>` | `POST /mcp` only, and only from a local address |
+| an issuer | `Authorization: Bearer <issuer token>` | `POST /mcp/clients` and `DELETE /mcp/clients/{id}` only, within its bounds, and only from a local address: see [Issuers](#issuers) |
 | the owner | `Authorization: Bearer <owner token>` | everything else |
 
-A missing or wrong owner token gets 401. A body or a parameter the engine refuses gets 422 with what is
+A missing or wrong owner token gets 401. An issuer's token is a wrong token on every route but its two. A body or a parameter the engine refuses gets 422 with what is
 wrong and where (`type`, `loc`, `msg`, or one sentence), never the refused value.
 
 ## Routes
@@ -82,13 +83,53 @@ came over from the desktop app as they were, and the manager uses only a few of 
 | `GET /mcp/calls/stats?days=N&until=YYYY-MM-DD` | its figures over a range of days: total, by client, by tool, by day, by hour |
 | `GET /mcp/calls/keep` | how many days of calls this Brain keeps (`keep_days`, 90 at first) and since when the journal is complete (`complete_since`) |
 | `PUT /mcp/calls/keep` | body `keep_days` (1 to 3650). Lowering it deletes at once what is older; `deleted` says how many |
-| `GET /mcp/clients` | the clients: id, name, level, direct, calls, last seen, revoked or not |
-| `POST /mcp/clients` | a new client; body `name`, `level` (`read` by default). The answer holds the token, once |
+| `GET /mcp/clients` | the clients: id, name, level, direct, calls, last seen, revoked or not, and which issuer made each (`issuer_id`, `issuer`; null: the owner) |
+| `POST /mcp/clients` | a new client; body `name`, `level` (`read` by default). The answer holds the token, once. Also open to an [issuer](#issuers) |
 | `POST /mcp/clients/{id}/level` | body `level`, and `direct` (true: its proposals are filed without approval) |
-| `DELETE /mcp/clients/{id}` | revokes the client |
+| `DELETE /mcp/clients/{id}` | revokes the client. Also open to an [issuer](#issuers), for a client it made |
+| `GET /mcp/issuers` | the issuers that are not revoked: id, name, `level`, `direct`, `max_live`, and what each did (`made`, `live`, `refused`, `last_refusal`, `last_used`). Never a token |
+| `POST /mcp/issuers` | a new issuer; body `name`, `level` (`propose_items` by default), `direct` (false by default), `max_live` (20 by default, 1 to 500). The answer holds the token, once |
+| `DELETE /mcp/issuers/{id}?accesses=revoke\|keep` | revokes the issuer, and the live clients it made with it (`revoke`, the default) or not (`keep`). The answer lists them: `accesses_revoked`, `accesses_kept` |
 | `GET /mcp/proposals?status=` | proposals; `pending` by default, `all` for every status |
 | `POST /mcp/proposals/{id}/approve`, `…/reject` | decides one proposal; the id `all` decides every pending one |
 | `GET /mcp/filing` | the archivist filing approved items in the background: how many, how far |
+
+### Issuers
+
+An issuer is a token for a program that starts agents and gives each one its own client. It can do two things: make
+a client, and revoke a client it made. The owner fixes its bounds when he makes it, and they never change:
+
+| Bound | Body field | What it means |
+|---|---|---|
+| the level | `level` | the widest level of a client it may make. A client asked narrower is made as asked; one asked wider is refused (403), not narrowed |
+| the trust | `direct` | every client it makes takes it. A `direct` in the program's request is not read |
+| the limit | `max_live` | how many of its clients may be live at once. One more is refused (429) until one is revoked |
+
+```bash
+# the owner, once: the answer holds the issuer's token (sbiss_...), shown this one time
+curl -s -X POST http://127.0.0.1:8765/mcp/issuers -H "Authorization: Bearer $ARCHIVIST_API_TOKEN" -H "Content-Type: application/json" -d '{"name": "agent launcher", "level": "propose_items"}'
+
+# the program, for each agent: the same two requests the owner would send, with the issuer's token
+curl -s -X POST http://127.0.0.1:8765/mcp/clients -H "Authorization: Bearer $ISSUER_TOKEN" -H "Content-Type: application/json" -d '{"name": "launcher · session 1", "level": "propose_items"}'
+curl -s -X DELETE http://127.0.0.1:8765/mcp/clients/<client id> -H "Authorization: Bearer $ISSUER_TOKEN"
+```
+
+What an issuer's request gets:
+
+| Request | Answer |
+|---|---|
+| `POST /mcp/clients`, a level within its own | 200: `id`, `name`, `level`, `token`… as for the owner, without `token_file`: the token of a client an issuer made is written nowhere |
+| …a level wider than its own | 403, with a sentence that names its level |
+| …a level that does not exist | 422 (the owner token gets a `read` client there, as before) |
+| …one more than its limit | 429 |
+| `DELETE /mcp/clients/{id}`, a client it made | 200 `{"revoked": id}`, also when asked twice |
+| …any other id | 404, the same whether a client has this id or not |
+| any other route, `/mcp` included | what a wrong token gets there |
+| any request from an address that is not local | 403 |
+
+A refusal is counted on the issuer (`refused`, `last_refusal`), so the owner sees a program that asks for more than
+it was given. Revoking an issuer refuses its token at once. An issuer cannot list anything, its own clients
+included: the program keeps the ids it was given.
 
 ### The journal of calls
 
