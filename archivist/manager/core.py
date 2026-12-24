@@ -22,6 +22,7 @@ from archivist.manager.registry import LOOPBACK, ManagerError, Project, Registry
 from archivist.paths import Layout, default_data_dir
 
 LEVELS = ("read", "propose_items", "propose_changes")  # the engine's (archivist.mcp.server.LEVELS); a test compares
+ISSUER_LIMIT, ISSUER_LIMIT_MAX = 20, 500  # the engine's (archivist.mcp.issuers.LIMIT, LIMIT_MAX); a test compares
 LEVEL_WORDS = {"read": "reads", "propose_items": "reads, proposes items",
                "propose_changes": "reads, proposes items and changes"}
 MODEL_KEY_VARIABLE = "OPENAI_API_KEY"
@@ -277,6 +278,42 @@ class Manager:
         u = self._user_id(c, user)
         c.revoke_client(u["id"])
         return {"revoked": u["id"], "name": u["name"]}
+
+    # ------------------------------------------------------------------ issuers
+    def issuers(self, ref: str) -> list[dict[str, Any]]:
+        """The issuers of a Brain: tokens that can only make users, within bounds, and revoke those they made."""
+        _, c = self._running_client(ref)
+        return [_issuer(i) for i in c.issuers()]
+
+    def add_issuer(self, ref: str, name: str, level: str = "propose_items", trusted: bool = False,
+                   limit: int = ISSUER_LIMIT) -> dict[str, Any]:
+        """A new issuer of a Brain. The answer holds its token, shown once: the engine keeps only its hash."""
+        if level not in LEVELS:
+            raise ManagerError(f"unknown level {level!r}: one of {', '.join(LEVELS)}")
+        name = " ".join(str(name or "").split())
+        if not name:
+            raise ManagerError("an issuer needs a name")
+        if not 1 <= limit <= ISSUER_LIMIT_MAX:
+            raise ManagerError(f"the limit of live users is a number from 1 to {ISSUER_LIMIT_MAX}")
+        project, c = self._running_client(ref)
+        made = c.create_issuer(name, level, trusted, limit)
+        issuer = _issuer(made)
+        issuer["token"] = made["token"]
+        issuer["url"] = project.url
+        return issuer
+
+    def revoke_issuer(self, ref: str, issuer: str, keep: bool = False) -> dict[str, Any]:
+        """Revokes an issuer, and the users it made that are not revoked yet unless `keep`."""
+        _, c = self._running_client(ref)
+        all_ = c.issuers()
+        found = [i for i in all_ if i["id"] == issuer] or [i for i in all_ if i["name"].casefold() == issuer.casefold()]
+        if not found:
+            raise ManagerError(f"no issuer {issuer!r} in this Brain")
+        if len(found) > 1:
+            raise ManagerError(f"several issuers are named {issuer!r}: give the id ({', '.join(i['id'] for i in found)})")
+        out = c.revoke_issuer(found[0]["id"], keep)
+        return {"revoked": found[0]["id"], "name": found[0]["name"], "users_revoked": out["accesses_revoked"],
+                "users_kept": out["accesses_kept"]}
 
     # ------------------------------------------------------------------ proposals
     def proposals(self, ref: str, status: str = "pending") -> list[dict[str, Any]]:
@@ -1145,7 +1182,15 @@ def human_bytes(n: int | None) -> str:
 
 def _user(u: dict[str, Any]) -> dict[str, Any]:
     return {"id": u["id"], "name": u["name"], "level": u["level"], "trusted": bool(u.get("direct")),
-            "created_at": u.get("created_at"), "last_seen": u.get("last_seen"), "calls": u.get("calls") or 0}
+            "created_at": u.get("created_at"), "last_seen": u.get("last_seen"), "calls": u.get("calls") or 0,
+            "issuer": u.get("issuer")}  # the issuer that made it; None: the owner
+
+
+def _issuer(i: dict[str, Any]) -> dict[str, Any]:
+    return {"id": i["id"], "name": i["name"], "level": i["level"], "trusted": bool(i.get("direct")),
+            "limit": i.get("max_live"), "live": i.get("live") or 0, "made": i.get("made") or 0,
+            "refused": i.get("refused") or 0, "last_refusal": i.get("last_refusal"),
+            "created_at": i.get("created_at"), "last_used": i.get("last_used")}
 
 
 def _proposal(p: dict[str, Any]) -> dict[str, Any]:

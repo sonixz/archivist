@@ -35,6 +35,7 @@ SOURCE_SHA256 = {
 }
 OWN_SHA256 = {
     "0021_mcp_calls.sql": "01b4e4ca5becb93e932da02f9ead71166dbb9b97c2f4e8d62848e04c98416539",
+    "0022_mcp_issuers.sql": "d995212daf556be2309cfd02934b74798e22aa25fd7f22702169572194f737a8",
 }
 ALL_SHA256 = {**SOURCE_SHA256, **OWN_SHA256}
 
@@ -55,7 +56,7 @@ class MigrationFilesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "data" / "second_brain.sqlite3"
             result = database.migrate(db)
-            self.assertEqual(result["schema_version"], 21)
+            self.assertEqual(result["schema_version"], 22)
             conn = database.connect(db)
             try:
                 rows = {r["name"] + ".sql": r["checksum"] for r in conn.execute("SELECT name, checksum FROM schema_migrations")}
@@ -63,7 +64,7 @@ class MigrationFilesTests(unittest.TestCase):
                 conn.close()
             self.assertEqual(rows, ALL_SHA256)
             again = database.migrate(db)  # a Brain that already has them opens without a migration error
-            self.assertEqual((again["schema_version"], again.get("applied", [])), (21, []))
+            self.assertEqual((again["schema_version"], again.get("applied", [])), (22, []))
 
     def test_a_changed_migration_refuses_to_open_an_existing_brain(self):
         with tempfile.TemporaryDirectory() as tmp:

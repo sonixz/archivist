@@ -4,6 +4,8 @@
     archivist status                  the environment in short and every Brain
     archivist projects list | create NAME | adopt [NAME] | start NAME | stop NAME | remove NAME
     archivist users list PROJECT | add PROJECT NAME | set PROJECT USER | revoke PROJECT USER
+    archivist issuers list PROJECT | add PROJECT NAME | revoke PROJECT ISSUER
+                                      a token for a program that starts agents: it can only make users, and revoke its own
     archivist proposals list PROJECT | approve PROJECT ID | reject PROJECT ID
     archivist key status PROJECT | set PROJECT | test PROJECT | remove PROJECT | model PROJECT [NAME]
     archivist places PROJECT          the places of a Brain by kind (projects, areas, resources, archives)
@@ -54,7 +56,7 @@ from typing import Any
 
 from archivist import VERSION
 from archivist.manager.client import EngineError
-from archivist.manager.core import (KEY_KEPT_NOTE, LEVEL_WORDS, LEVELS, THREAD_KEPT, Manager, bar_values, count,
+from archivist.manager.core import (ISSUER_LIMIT, ISSUER_LIMIT_MAX, KEY_KEPT_NOTE, LEVEL_WORDS, LEVELS, THREAD_KEPT, Manager, bar_values, count,
                                     day_bars, human_bytes, money, month_words, share)
 from archivist.manager.registry import LOOPBACK, ManagerError
 
@@ -163,6 +165,22 @@ def build_parser() -> argparse.ArgumentParser:
          (("--untrusted",), {"dest": "trusted", "action": "store_false", "help": "its proposals wait for approval"}))
     leaf(users, "revoke", cmd_revoke, "Revoke a user: its token is refused at once. This cannot be undone.", project,
          (("user",), {"help": "the user's name or id"}))
+
+    issuers = groups.add_parser("issuers", help="list, add, revoke (an issuer can only make users, and revoke its own)"
+                                ).add_subparsers(metavar="action")
+    leaf(issuers, "list", cmd_issuers, "The issuers of a Brain: their bounds, the users each made and has live.", project)
+    leaf(issuers, "add", cmd_add_issuer, "Create an issuer. Its token is printed once.", project,
+         (("name",), {"help": "the issuer's name (the program it is for)"}),
+         (("--level",), {"choices": LEVELS, "default": "propose_items",
+                         "help": "the widest level of a user it may make (default: propose_items)"}),
+         (("--trusted",), {"action": "store_true",
+                           "help": "the proposals of the users it makes are filed without waiting for approval"}),
+         (("--limit",), {"type": int, "default": ISSUER_LIMIT, "metavar": "N",
+                         "help": f"how many of its users may be live at once (default {ISSUER_LIMIT}, at most {ISSUER_LIMIT_MAX})"}))
+    leaf(issuers, "revoke", cmd_revoke_issuer,
+         "Revoke an issuer: its token is refused at once, and the users it made with it. This cannot be undone.", project,
+         (("issuer",), {"help": "the issuer's name or id"}),
+         (("--keep-users",), {"action": "store_true", "help": "the users it made stay as they are"}))
 
     proposals = groups.add_parser("proposals", help="list, approve, reject").add_subparsers(metavar="action")
     leaf(proposals, "list", cmd_proposals, "What waits for approval in a Brain.", project,
@@ -355,6 +373,35 @@ def cmd_set_user(m: Manager, args: argparse.Namespace) -> int:
 def cmd_revoke(m: Manager, args: argparse.Namespace) -> int:
     out = m.revoke_user(args.project, args.user)
     return emit(args, out, f"Revoked {out['name']} ({out['revoked']}): its token is refused from now on.")
+
+
+def cmd_issuers(m: Manager, args: argparse.Namespace) -> int:
+    rows = m.issuers(args.project)
+    text = table(["NAME", "ID", "UP TO", "TRUSTED", "LIVE", "LIMIT", "MADE", "REFUSED", "LAST USED"],
+                 [[i["name"], i["id"], i["level"], "yes" if i["trusted"] else "no", i["live"], i["limit"], i["made"],
+                   i["refused"], (i["last_used"] or "never")[:19]] for i in rows]) if rows else (
+        "No issuer yet: archivist issuers add <project> <name>")
+    return emit(args, rows, text)
+
+
+def cmd_add_issuer(m: Manager, args: argparse.Namespace) -> int:
+    i = m.add_issuer(args.project, args.name, args.level, args.trusted, args.limit)
+    how = "filed without waiting for approval" if i["trusted"] else "wait for your approval"
+    return emit(args, i, f"Issuer {i['name']} ({i['id']}) created. With its token a program can make users of this "
+                         f"Brain up to the level {i['level']} ({LEVEL_WORDS[i['level']]}), at most {i['limit']} live at "
+                         f"once, and revoke the users it made. Their proposals {how}. It can do nothing else: it reads "
+                         f"no item and lists no user.\n\n"
+                         f"Its token, shown once (this command keeps it nowhere):\n\n  {i['token']}\n\n"
+                         f"The program sends it as a bearer token to this engine:\n\n"
+                         f"  POST   {i['url']}/mcp/clients        {{\"name\": \"...\", \"level\": \"{i['level']}\"}}\n"
+                         f"  DELETE {i['url']}/mcp/clients/<id>")
+
+
+def cmd_revoke_issuer(m: Manager, args: argparse.Namespace) -> int:
+    out = m.revoke_issuer(args.project, args.issuer, args.keep_users)
+    users = (f"the users it made stay as they are ({len(out['users_kept'])} live)" if args.keep_users
+             else f"the users it made are revoked with it ({len(out['users_revoked'])} were live)")
+    return emit(args, out, f"Revoked {out['name']} ({out['revoked']}): its token is refused from now on; {users}.")
 
 
 def cmd_proposals(m: Manager, args: argparse.Namespace) -> int:

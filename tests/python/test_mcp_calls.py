@@ -211,7 +211,7 @@ class OlderBrainTests(unittest.TestCase):
             with database.session(db) as conn:
                 client = server.create_client(conn, "Agent", "read")
                 conn.execute("UPDATE mcp_clients SET calls = 12")
-            self.assertEqual(database.migrate(db)["applied"], ["0021_mcp_calls"])
+            self.assertEqual(database.migrate(db)["applied"], ["0021_mcp_calls", "0022_mcp_issuers"])
             with database.session(db) as conn:
                 self.assertEqual(server.client_for_token(conn, client["token"])["id"], client["id"])
                 self.assertEqual(server.get_client(conn, client["id"])["calls"], 12)

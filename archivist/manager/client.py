@@ -234,6 +234,15 @@ class EngineClient:
     def revoke_client(self, client_id: str) -> dict[str, Any]:
         return self.call("DELETE", f"/mcp/clients/{urllib.parse.quote(client_id)}")
 
+    def issuers(self) -> list[dict[str, Any]]:
+        return self.call("GET", "/mcp/issuers")["issuers"]
+
+    def create_issuer(self, name: str, level: str, trusted: bool, limit: int) -> dict[str, Any]:
+        return self.call("POST", "/mcp/issuers", {"name": name, "level": level, "direct": trusted, "max_live": limit})
+
+    def revoke_issuer(self, issuer_id: str, keep: bool = False) -> dict[str, Any]:
+        return self.call("DELETE", f"/mcp/issuers/{urllib.parse.quote(issuer_id)}?accesses={'keep' if keep else 'revoke'}")
+
     def proposals(self, status: str = "pending") -> list[dict[str, Any]]:
         return self.call("GET", f"/mcp/proposals?status={urllib.parse.quote(status)}")["proposals"]
 

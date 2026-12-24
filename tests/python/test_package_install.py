@@ -94,7 +94,7 @@ class InstalledPackageTests(unittest.TestCase):
         self.assertTrue(Path(got["migrations"]).resolve().is_relative_to(site), got["migrations"])
         self.assertFalse(any(Path(p).resolve() == REPO or REPO in Path(p).resolve().parents for p in got["path"] if p),
                          got["path"])
-        self.assertEqual((got["schema_version"], got["applied"], got["seeded"], got["found"]), (21, 21, True, True))
+        self.assertEqual((got["schema_version"], got["applied"], got["seeded"], got["found"]), (22, 22, True, True))
         self.assertEqual(Path(got["database"]), home / "data" / "second_brain.sqlite3")
         self.assertTrue((home / "data" / "second_brain.sqlite3").exists())
         installed = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(got["migrations"]).glob("*.sql")}
