@@ -36,7 +36,7 @@ dev = [
 # imported by the package. Installed by default with `uv sync`; `uv sync --no-group mcp-sdk` leaves it out (the
 # test is then skipped and says why).
 mcp-sdk = [
-    "mcp==2.3.0",
+    "mcp==2.4.1",
 ]
 
 [tool.setuptools.dynamic]
